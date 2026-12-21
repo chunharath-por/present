@@ -1,0 +1,2200 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>การทดสอบและตั้งค่า Raptor-45 ร่วมกับแท็บเล็ต Android (ViewPoint 2)</title>
+<meta name="claude:search" content="A 14-slide Thai technical presentation on testing the ImpulseRadar Raptor-45 8-channel ground-penetrating radar with an Android tablet running ViewPoint 2 and a CHCNAV iBase GNSS RTK receiver. Viewers step through slides with arrow keys covering equipment, Gigabit LAN bandwidth, adapter choice, settings, field steps and a hypothesis check. Dark background with animated gold light fibres, field photos and comparison tables. GPR survey report deck.">
+
+<!-- ===========================================================
+     FONTS (Google Fonts)
+     - Geist / Geist Mono : Latin headings, body and metadata
+     - IBM Plex Sans Thai : Thai glyphs (Geist has no Thai), same weights
+     - IBM Plex Mono   : labels, kickers, chrome, counters (Latin only)
+     =========================================================== -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ===========================================================
+   FIXED 16:9 STAGE — FULL CONTENTS OF viewport-base.css
+   Slides are authored at 1920×1080 and scaled as a whole.
+   =========================================================== */
+html,
+body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+.deck-viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+.deck-stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    transform-origin: 0 0;
+    background: var(--slide-bg, #fff);
+}
+.slide {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    background: var(--slide-bg, #fff);
+}
+.slide.active,
+.slide.visible {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 1;
+}
+img,
+video,
+canvas,
+svg {
+    max-width: 100%;
+    max-height: 100%;
+}
+.deck-controls {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 1000;
+}
+@media print {
+    html,
+    body {
+        width: 1920px;
+        height: auto;
+        overflow: visible;
+        background: #fff;
+    }
+    .deck-viewport {
+        position: static;
+        overflow: visible;
+        background: #fff;
+    }
+    .deck-stage {
+        position: static;
+        width: auto;
+        height: auto;
+        transform: none !important;
+        background: none;
+    }
+    .slide {
+        position: relative;
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        width: 1920px;
+        height: 1080px;
+        break-after: page;
+        page-break-after: always;
+    }
+    .slide:last-child {
+        break-after: auto;
+        page-break-after: auto;
+    }
+    .deck-controls {
+        display: none !important;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+    }
+}
+
+/* ===========================================================
+   THEME TOKENS — change these to restyle the whole deck
+   Energy Fibres: warm near-black stage, gold light fibres,
+   one gold accent. (Variable names kept from the first theme:
+   --navy = dark panel, --cream = bright text.)
+   =========================================================== */
+:root {
+    --navy: #151210;          /* panel / card surface          */
+    --navy-alt: #1d1915;
+    --cream: #f5f4f7;         /* bright heading text           */
+    --cream-alt: rgba(21, 18, 16, .82);
+    --gold: #e7bd64;          /* fibre gold — the only accent  */
+    --gold-hi: #f7e6c4;       /* fibre highlight               */
+    --gold-deep: #a56e36;     /* fibre deep                    */
+    --text-warm: rgba(245, 244, 247, .78);
+    --ink: #f5f4f7;
+
+    --stage-bg: #0e0904;
+
+    --f-serif: 'Geist', 'IBM Plex Sans Thai', sans-serif;   /* headings */
+    --f-sans: 'Geist', 'IBM Plex Sans Thai', sans-serif;
+    --f-mono: 'Geist Mono', 'IBM Plex Sans Thai', monospace;
+
+    --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* === SURFACES === every slide is transparent over the fibre canvas.
+   .dark / .light are kept as markers but share one dark palette. */
+.slide.dark, .slide.light {
+    --slide-bg: transparent; color: var(--text-warm);
+    --fg: #f5f4f7; --fg2: rgba(245, 244, 247, .62); --fg3: rgba(245, 244, 247, .34);
+    --bd: rgba(231, 189, 100, .18); --panel: rgba(21, 18, 16, .82);
+}
+/* Reading scrim — keeps dense slides legible over the fibres */
+.slide::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(90deg, rgba(14, 9, 4, .80) 0%, rgba(14, 9, 4, .64) 52%, rgba(14, 9, 4, .40) 100%);
+}
+.slide.cover::before { background: linear-gradient(90deg, rgba(14, 9, 4, .74) 0%, rgba(14, 9, 4, .40) 46%, rgba(14, 9, 4, 0) 72%); }
+.slide.final::before { background: linear-gradient(180deg, rgba(14, 9, 4, .62) 0%, rgba(14, 9, 4, .18) 46%, rgba(14, 9, 4, 0) 70%); }
+.slide { font-family: var(--f-sans); }
+
+/* === FRAME === chrome row / body / foot row */
+.frame {
+    position: absolute; inset: 0;
+    padding: 56px 144px 46px;
+    display: grid; grid-template-rows: auto 1fr auto;
+}
+.chrome, .foot {
+    display: flex; justify-content: space-between; align-items: center;
+    font: 500 16px/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase;
+    color: var(--fg2);
+}
+.chrome { padding-bottom: 18px; border-bottom: 1px solid var(--bd); }
+.foot   { padding-top: 18px;    border-top: 1px solid var(--bd); }
+.chrome .sec { color: var(--gold); }
+.body { position: relative; min-height: 0; padding-top: 40px; display: flex; flex-direction: column; }
+
+/* Thai runs inside mono chrome: never track or uppercase Thai */
+.th { font-family: var(--f-sans); letter-spacing: 0; text-transform: none; font-size: 1.08em; }
+
+/* === TYPE LADDER === serif = voice, sans = substance, mono = metadata */
+.kicker { display: flex; align-items: center; gap: 18px;
+          font: 500 17px/1 var(--f-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
+.kicker::after { content: ""; width: 36px; height: 1px; background: var(--gold); }
+.h2 { font: 600 56px/1.32 var(--f-serif); margin-top: 18px; color: var(--fg); }
+.h2 em, .h1 em, .h3 em { color: var(--gold); font-style: italic; font-weight: 500; }
+/* Thai has no italic: the Signal moment becomes colour-only */
+em.t { font-style: normal !important; font-weight: inherit !important; }
+.h3 { font: 600 30px/1.35 var(--f-serif); color: var(--fg); }
+.lead { font: 300 27px/1.7 var(--f-sans); color: var(--fg2); }
+.lead em { font-family: var(--f-serif); font-style: italic; color: var(--gold); }
+.txt  { font: 400 22px/1.7 var(--f-sans); color: var(--fg); }
+.cap  { font: 400 18px/1.55 var(--f-sans); color: var(--fg2); }
+.lab  { font: 500 15px/1.3 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--fg2); }
+.num  { font-family: var(--f-serif); font-weight: 600; letter-spacing: -0.02em; color: var(--gold); }
+.mono { font-family: var(--f-mono); }
+
+/* Em-dash bullet list (gold mono marker) */
+.dash { list-style: none; display: flex; flex-direction: column; gap: 14px; }
+.dash li { display: grid; grid-template-columns: 1.4em 1fr; gap: .4em; font: 400 22px/1.65 var(--f-sans); color: var(--fg); }
+.dash li::before { content: "—"; font-family: var(--f-mono); color: var(--gold); }
+.dash li b { font-weight: 600; }
+
+.hair-top { border-top: 1px solid var(--bd); }
+.tag { display: inline-block; border: 1px solid var(--gold); color: var(--gold);
+       font: 500 14px/1 var(--f-mono); letter-spacing: .14em; padding: 7px 12px; text-transform: uppercase; }
+.tag .th { font-size: 16px; }
+.tag.mute { border-color: var(--bd); color: var(--fg2); }
+
+/* ===========================================================
+   ENTRANCE ANIMATION — elements with [data-anim] rise in
+   when their slide becomes .visible. --d sets the stagger step.
+   =========================================================== */
+[data-anim] {
+    opacity: 0; transform: translateY(22px);
+    transition: opacity .7s var(--ease-enter), transform .7s var(--ease-enter);
+    transition-delay: calc(var(--d, 0) * 90ms + 80ms);
+}
+[data-anim="fade"] { transform: none; }
+.slide.visible [data-anim] { opacity: 1; transform: none; }
+
+/* ===========================================================
+   CONTAINER-SCROLL TILT — adapted from the React ContainerScroll
+   component (Aceternity UI) as pure CSS. The figure gets
+   perspective; its .cs-card starts tipped back 20° and scaled
+   1.05, then settles flat when the slide becomes .visible.
+   .cs-card.device adds the dark tablet bezel from the component.
+   =========================================================== */
+[data-anim="tilt"] { transform: none; perspective: 1000px; }
+[data-anim="tilt"] .cs-card {
+    transform: translateY(36px) rotateX(20deg) scale(1.05);
+    transform-origin: center top;
+    /* gentler curve than --ease-enter so the tilt is actually seen */
+    transition: transform 1.5s cubic-bezier(.33, .0, .2, 1);
+    transition-delay: calc(var(--d, 0) * 90ms + 80ms);
+    box-shadow: 0 0 #0000004d, 0 9px 20px #0000004a, 0 37px 37px #00000042,
+                0 84px 50px #00000026, 0 149px 60px #0000000a, 0 233px 65px #00000003;
+}
+.slide.visible [data-anim="tilt"] .cs-card { transform: none; }
+.cs-card.device { background: #222222; border: 3px solid #6C6C6C; border-radius: 24px; padding: 10px; }
+.cs-card.device img { border: 0 !important; border-radius: 14px; }
+
+/* ===========================================================
+   SLIDE 01 — COVER (matches the approved preview)
+   =========================================================== */
+.cover .chrome-top { position: absolute; left: 120px; right: 120px; top: 72px; display: flex; justify-content: space-between;
+                     padding-bottom: 22px; border-bottom: 1px solid var(--bd);
+                     font: 500 20px/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--fg2); }
+.cover .chrome-bot { position: absolute; left: 120px; right: 120px; bottom: 64px; display: flex; justify-content: space-between;
+                     padding-top: 22px; border-top: 1px solid var(--bd);
+                     font: 500 20px/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--fg2); }
+.cover .gold { color: var(--gold); }
+.cover .kick { position: absolute; left: 120px; top: 236px; font: 500 20px/1 var(--f-mono); letter-spacing: .14em; color: var(--gold); }
+.cover .rule { position: absolute; left: 120px; top: 282px; width: 96px; height: 2px; background: var(--gold); }
+.cover .h1 { position: absolute; left: 120px; top: 322px; width: 1080px; font: 600 84px/1.28 var(--f-serif); color: var(--cream); }
+.cover .dek { position: absolute; left: 120px; top: 700px; width: 940px; font: 300 30px/1.65 var(--f-sans); color: var(--text-warm); }
+.cover .side { position: absolute; left: 1320px; right: 120px; top: 236px; bottom: 150px; border-left: 1px solid var(--bd);
+               padding-left: 64px; display: flex; flex-direction: column; justify-content: space-between; }
+.cover .fig b { display: block; white-space: nowrap; font: 500 88px/1 var(--f-serif); color: var(--gold); }
+.cover .fig > span { display: block; margin-top: 14px; font-size: 24px; line-height: 1.5; }
+.cover .fig + .fig { padding-top: 36px; border-top: 1px solid var(--bd); }
+
+/* ===========================================================
+   SLIDE 02 — INTRO: 4 evaluation dimensions
+   =========================================================== */
+.intro { display: grid; grid-template-columns: 700px 1fr; gap: 110px; margin-top: 46px; flex: 1; }
+.intro .scope { margin-top: 44px; padding-top: 28px; border-top: 1px solid var(--bd); }
+.intro .scope .txt { margin-top: 12px; }
+.dims { display: flex; flex-direction: column; }
+.dims .row { display: grid; grid-template-columns: 110px 1fr; padding: 24px 0; border-top: 1px solid var(--bd); }
+.dims .row:last-child { border-bottom: 1px solid var(--bd); }
+.dims .num { font-size: 54px; line-height: 1; }
+.dims .h3 { font-size: 30px; }
+.dims .cap { margin-top: 4px; font-size: 21px; }
+
+/* ===========================================================
+   SLIDE 03 — OBJECTIVES + EQUIPMENT
+   =========================================================== */
+.obj { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; margin-top: 34px; }
+.obj .item { display: grid; grid-template-columns: 70px 1fr; }
+.obj .num { font-size: 44px; line-height: 1.1; }
+.equip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; margin-top: auto; margin-bottom: 26px; }
+.equip .pic { height: 320px; background: var(--cream); display: flex; align-items: center; justify-content: center; padding: 22px; }
+.equip .pic img { max-height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+.equip .lab { margin-top: 22px; color: var(--gold); }
+.equip .h3 { margin-top: 8px; font-size: 28px; }
+.equip .cap { margin-top: 6px; }
+
+/* ===========================================================
+   SLIDE 04 — DUAL-CHANNEL ARCHITECTURE DIAGRAM (HTML)
+   Two lanes flow left → right into the tablet endpoint.
+   =========================================================== */
+.arch { position: relative; display: grid; grid-template-columns: 1fr 400px; gap: 0; margin: 40px 0 28px; flex: 1; }
+.lanes { display: flex; flex-direction: column; gap: 30px; }
+.lanes .lane { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.lane { border: 1px solid var(--bd); padding: 22px 0 26px 28px; }
+.lane .lab { color: var(--fg); margin-bottom: 20px; }
+.lane .lab .gold { color: var(--gold); }
+.flow { display: flex; align-items: stretch; }
+.node { flex: 1; border: 1px solid var(--fg3); background: var(--cream-alt); padding: 18px 20px; min-height: 132px;
+        display: flex; flex-direction: column; justify-content: center; }
+.node .h3 { font-size: 26px; }
+.node .cap { margin-top: 4px; font-size: 17px; line-height: 1.5; }
+.node.key { border-color: var(--gold); border-width: 2px; }
+.conn { width: 128px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.conn.out { width: 168px; }
+.conn .lab { margin: 0; font-size: 13px; color: var(--fg2); text-align: center; }
+.conn .line { position: relative; width: 78%; height: 1px; background: var(--fg3); }
+.conn .line::after { content: ""; position: absolute; right: -1px; top: -5px; border: 5px solid transparent; border-left: 9px solid var(--fg3); border-right: 0; }
+.conn .line i { position: absolute; top: -3px; left: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--gold);
+                animation: packet 2.4s linear infinite; }
+@keyframes packet { from { left: 0; opacity: 0 } 15% { opacity: 1 } 85% { opacity: 1 } to { left: calc(100% - 7px); opacity: 0 } }
+.tablet { background: var(--navy); color: var(--text-warm); padding: 40px 38px; display: flex; flex-direction: column; gap: 22px; }
+.tablet .h3 { color: var(--cream); font-size: 34px; }
+.tablet .h3 em { color: var(--gold); }
+.tablet .kv { display: grid; grid-template-columns: auto 1fr; gap: 10px 18px; padding: 20px 0; border-top: 1px solid var(--bd); border-bottom: 1px solid var(--bd); }
+.tablet .kv .lab { color: var(--fg2); }
+.tablet .kv span:not(.lab) { font: 500 20px/1.3 var(--f-mono); color: var(--gold); }
+.tablet .txt { color: var(--text-warm); font-size: 21px; }
+.tablet .outs { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* ===========================================================
+   SLIDE 05 — BANDWIDTH CALCULATION (3 columns)
+   =========================================================== */
+.calc { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-top: 40px; flex: 1; border-top: 1px solid var(--bd); }
+.calc > div { padding: 30px 44px 0 0; }
+.calc > div + div { padding-left: 44px; border-left: 1px solid var(--bd); }
+.calc .lab { color: var(--gold); margin-bottom: 26px; }
+.eq { display: flex; flex-direction: column; gap: 10px; font: 400 25px/1.5 var(--f-sans); }
+.eq .op { color: var(--fg2); }
+.eq .num { font-size: 32px; }
+.big { font-size: 76px; line-height: 1; }
+.rate { display: grid; grid-template-columns: 1fr auto; align-items: baseline; padding: 16px 0; border-bottom: 1px solid var(--bd); }
+.rate .num { font-size: 48px; }
+.calc .note { margin-top: 22px; }
+.src { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--bd); }
+
+/* ===========================================================
+   SLIDE 06 — BANDWIDTH BAR CHART (log scale, HTML)
+   Demand (radar) = outlined bar · Capacity (link) = filled bar
+   Selected link (Gigabit) = gold. Values are direct-labelled.
+   =========================================================== */
+.chartwrap { display: grid; grid-template-columns: 1fr 410px; gap: 96px; margin-top: 34px; flex: 1; }
+.legend { display: flex; gap: 34px; margin-bottom: 62px; }
+.legend span { display: flex; align-items: center; gap: 12px; font: 400 18px/1 var(--f-sans); color: var(--fg2); }
+.sw { width: 26px; height: 14px; border-radius: 0 3px 3px 0; }
+.sw.dem { border: 2px solid rgba(245, 244, 247, .72); }
+.sw.cap { background: #6e5f4e; }
+.sw.sel { background: var(--gold); }
+.chart { position: relative; }
+.crow { display: grid; grid-template-columns: 290px 1fr; align-items: center; height: 100px; }
+.crow .nm { font: 500 21px/1.35 var(--f-sans); color: var(--fg); padding-right: 24px; }
+.crow .nm small { display: block; font: 400 16px/1.4 var(--f-sans); color: var(--fg2); }
+.plot { position: relative; height: 100%; }
+.bar { position: absolute; top: 28px; height: 44px; left: 0; border-radius: 0 4px 4px 0;
+       transform-origin: left; transform: scaleX(0); transition: transform 1.1s var(--ease-enter); cursor: default; }
+.slide.visible .bar { transform: scaleX(1); }
+.bar.dem { border: 2px solid rgba(245, 244, 247, .72); border-left: 0; background: rgba(245, 244, 247, .06); }
+.bar.cap { background: #6e5f4e; }
+.bar.sel { background: var(--gold); }
+.bar:hover { filter: brightness(1.15); }
+.val { position: absolute; top: 38px; font: 500 20px/1 var(--f-sans); color: var(--fg); white-space: nowrap; padding-left: 14px;
+       opacity: 0; transition: opacity .5s 1s; }
+.slide.visible .val { opacity: 1; }
+.val small { color: var(--fg2); font-size: 17px; }
+.plotgrid { position: absolute; left: 290px; right: 0; top: 0; bottom: 56px; pointer-events: none; }
+.plotgrid .g { position: absolute; top: 0; bottom: 0; border-left: 1px dashed rgba(226,220,208,.12); }
+.plotgrid .peak { position: absolute; top: -14px; bottom: 0; border-left: 2px dashed var(--gold); }
+.plotgrid .peak span { position: absolute; top: -30px; left: 10px; white-space: nowrap; font: 500 15px/1 var(--f-mono); letter-spacing: .1em; color: var(--gold); }
+.axis { position: relative; margin-left: 290px; height: 56px; border-top: 1px solid var(--bd); }
+.axis span { position: absolute; top: 12px; transform: translateX(-50%); font: 400 16px/1 var(--f-mono); color: var(--fg2); }
+.axis .t { position: absolute; left: 0; right: 0; top: 40px; text-align: center; transform: none; font: 400 16px/1 var(--f-sans); }
+.tip { position: absolute; z-index: 5; pointer-events: none; background: #151210; border: 1px solid var(--gold); padding: 12px 16px;
+       font: 400 17px/1.5 var(--f-sans); color: var(--text-warm); max-width: 340px; opacity: 0; transition: opacity .15s; }
+.tip b { color: var(--gold); font-weight: 500; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.why .dash li { font-size: 21px; }
+.why .h3 { margin-bottom: 22px; }
+
+/* ===========================================================
+   SLIDE 07 — ADAPTER SELECTION (comparison grid)
+   =========================================================== */
+.adp { display: grid; grid-template-columns: 250px repeat(3, 1fr); margin-top: 30px; }
+.adp > div { padding: 16px 26px; border-top: 1px solid var(--bd); font: 400 20px/1.5 var(--f-sans); }
+.adp .rl { padding-left: 0; font: 500 15px/1.4 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--fg2); display: flex; align-items: center; }
+.adp .rl .th { font-size: 18px; }
+.adp .pic { border-top: 0; height: 300px; padding: 0 26px 16px; }
+.adp .pic img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+.adp .hd { display: flex; flex-direction: column; gap: 10px; padding-top: 18px; padding-bottom: 18px; }
+.adp .hd .h3 { font-size: 30px; }
+.adp .sel { background: var(--cream-alt); }
+.adp .hd.sel { border-top: 2px solid var(--gold); }
+.adp .x { color: var(--fg2); }
+.adp .bad { color: #f08f6c; font-weight: 500; }
+.adp .ok { font-weight: 500; }
+.adp-note { margin-top: 22px; }
+.adp.solo { grid-template-columns: 560px 260px 1fr; }
+.adp.solo .pic { grid-row: 1 / span 6; height: auto; min-height: 470px; margin: 0 44px 0 0; padding: 22px; border-radius: 14px; }
+.adp.solo .pic { position: relative; }
+.adp.solo .pic img { position: absolute; inset: 36px; width: calc(100% - 72px); height: calc(100% - 72px); object-fit: contain; object-position: center; mix-blend-mode: multiply; }
+.adp.solo .hd { grid-column: 2 / 4; flex-direction: row; align-items: center; justify-content: space-between; }
+.adp.solo > div:not(.pic) { padding-top: 14px; padding-bottom: 14px; display: flex; align-items: center; }
+.adp.solo .hd.sel { padding-top: 18px; padding-bottom: 18px; }
+
+/* ===========================================================
+   SLIDE 08 — STATIC IP (steps · values · screenshot)
+   =========================================================== */
+.ip { display: grid; grid-template-columns: 640px 1fr 330px; gap: 64px; margin-top: 36px; flex: 1; }
+.steps { display: flex; flex-direction: column; }
+.step { display: grid; grid-template-columns: 62px 1fr; padding: 24px 0; border-top: 1px solid var(--bd); }
+.step .num { font-size: 40px; line-height: 1.05; }
+.step .txt { font-size: 23px; line-height: 1.6; }
+.step .txt b { font-weight: 600; color: var(--fg); }
+.path { font: 500 17px/1.6 var(--f-sans); color: var(--fg2); }
+.tip-box { margin-top: 14px; padding: 16px 0 0; border-top: 1px solid var(--bd); }
+.kvt { display: flex; flex-direction: column; }
+.kvt .r { display: grid; grid-template-columns: 150px 1fr; align-items: baseline; padding: 24px 0; border-top: 1px solid var(--bd); }
+.kvt .r:last-of-type { border-bottom: 1px solid var(--bd); }
+.kvt .num { font-size: 36px; }
+.kvt .none { font: 400 24px/1 var(--f-sans); color: var(--fg2); }
+.shot { display: flex; flex-direction: column; gap: 12px; }
+.shot img { width: 100%; object-fit: cover; border: 1px solid var(--bd); display: block; }
+
+/* ===========================================================
+   SLIDE 09 — STANDARD PARAMETERS (table + screenshots)
+   =========================================================== */
+.par { display: grid; grid-template-columns: 1fr 450px; gap: 64px; margin-top: 30px; flex: 1; min-height: 0; }
+.ptab { width: 100%; border-collapse: collapse; }
+.ptab th { text-align: left; padding: 0 22px 14px 0; font: 500 15px/1.3 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--fg2); border-bottom: 1px solid var(--bd); }
+.ptab th .th { font-size: 18px; }
+.ptab td { vertical-align: top; padding: 20px 22px 20px 0; border-bottom: 1px solid var(--bd); font: 400 20px/1.6 var(--f-sans); }
+.ptab td:first-child { width: 230px; }
+.ptab td .h3 { font-size: 25px; }
+.ptab td .num { font-size: 26px; }
+.ptab td.warn { color: var(--fg2); }
+.shots { display: flex; flex-direction: column; gap: 18px; }
+.shots figure img { width: 100%; height: 274px; object-fit: cover; display: block; border: 1px solid var(--bd); }
+.shots figcaption { margin-top: 8px; }
+
+/* ===========================================================
+   SLIDE 10 — FIELD START-UP (timeline · checks · photo)
+   =========================================================== */
+.field { display: grid; grid-template-columns: 620px 1fr 480px; gap: 60px; margin-top: 34px; flex: 1; }
+.tl { position: relative; padding-left: 40px; }
+.tl::before { content: ""; position: absolute; left: 4px; top: 10px; bottom: 10px; width: 1px; background: var(--bd); }
+.tl .e { position: relative; padding-bottom: 38px; }
+.tl .e::before { content: ""; position: absolute; left: -40px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); }
+.tl .lab { color: var(--gold); }
+.tl .h3 { margin-top: 6px; font-size: 27px; }
+.tl .txt { font-size: 20px; line-height: 1.6; color: var(--fg2); }
+.checks .h3 { margin-bottom: 20px; }
+.chk { display: grid; grid-template-columns: 52px 1fr; padding: 18px 0; border-top: 1px solid var(--bd); }
+.chk .num { font-size: 30px; line-height: 1.2; }
+.chk .txt { font-size: 20px; line-height: 1.6; }
+.photo img { width: 100%; height: 560px; object-fit: cover; display: block; border: 1px solid var(--bd); }
+.photo .cap { margin-top: 14px; }
+/* field photo renders portrait (560×746 after EXIF) with the scene sideways: turn it
+   90° counter-clockwise into an uncropped landscape 746:560 frame. The img box is
+   portrait (W = frame height, H = frame width) and becomes landscape once rotated. */
+.photo .rot { position: relative; width: 100%; aspect-ratio: 746 / 560; overflow: hidden; border: 1px solid var(--bd); }
+.photo .rot img { position: absolute; left: 50%; top: 50%; width: 75.07%; height: 133.21%; border: 0;
+                  max-width: none; max-height: none;   /* viewport-base caps img at 100% — the turned box must exceed it */
+                  object-fit: cover; transform: translate(-50%, -50%) rotate(-90deg); }
+/* no 1.05 pop on this card, so it never grows over the caption or the checks */
+.photo[data-anim="tilt"] .cs-card { transform: translateY(24px) rotateX(20deg); }
+
+/* ===========================================================
+   SLIDE 11 — LAPTOP vs TABLET (two-panel compare)
+   =========================================================== */
+.cmp { display: grid; grid-template-columns: 250px 1fr 1fr; margin-top: 34px; }
+.cmp > div { padding: 26px 34px; border-top: 1px solid var(--bd); font: 400 21px/1.6 var(--f-sans); }
+.cmp > div:nth-child(3n+2) { border-right: 1px solid var(--bd); }
+.cmp .rl { padding-left: 0; font: 500 15px/1.4 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--fg2); }
+.cmp .rl .th { font-size: 18px; }
+.cmp .hd { border-top: 0; padding-top: 22px; padding-bottom: 22px; }
+.cmp .hd .lab { color: var(--gold); margin-bottom: 8px; }
+.cmp .hd .h3 { font-size: 34px; }
+.cmp .tab { background: var(--cream-alt); }
+
+/* ===========================================================
+   SLIDE 12 — LIMITATION & RECOMMENDATION
+   =========================================================== */
+.lim { display: grid; grid-template-columns: 560px 1fr; gap: 100px; margin-top: 40px; flex: 1; }
+.lim .big { font-size: 150px; display: block; }
+.lim .txt { margin-top: 18px; }
+.rec .h3 { margin-bottom: 24px; }
+.pd { display: flex; align-items: stretch; margin: 10px 0 30px; }
+.pd .node { background: var(--panel); border-color: var(--bd); min-height: 120px; }
+.pd .node .h3 { font-size: 24px; margin: 0; }
+.pd .node.key { border-color: var(--gold); }
+.pd .conn { width: 80px; }
+
+/* ===========================================================
+   SLIDE 13 — SUMMARY (chromeless statement)
+   =========================================================== */
+.sum { position: absolute; inset: 0; padding: 120px 144px 100px; display: flex; flex-direction: column; }
+.sum .h1 { font: 600 76px/1.3 var(--f-serif); color: var(--cream); margin-top: 26px; width: 1500px; }
+.take { display: grid; grid-template-columns: repeat(4, 1fr); gap: 44px; margin-top: auto; }
+.take > div { padding-top: 26px; border-top: 1px solid var(--bd); }
+.take .num { font-size: 56px; line-height: 1; }
+.take .h3 { margin-top: 16px; font-size: 29px; }
+.take .cap { margin-top: 8px; font-size: 19px; }
+.next { margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--bd); display: flex; justify-content: space-between; align-items: center; }
+.next .txt { font-size: 23px; }
+
+/* ===========================================================
+   DECK CHROME OUTSIDE THE STAGE — progress line + edit button
+   =========================================================== */
+.progress { position: fixed; left: 0; top: 0; height: 3px; background: var(--gold); z-index: 1000; transition: width .4s var(--ease-enter); }
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+.edit-toggle { position: fixed; top: 16px; left: 16px; z-index: 10001; width: 46px; height: 46px; border: 1px solid var(--gold);
+               background: var(--navy); color: var(--gold); font: 500 13px/1 var(--f-mono); letter-spacing: .1em; cursor: pointer;
+               opacity: 0; pointer-events: none; transition: opacity .3s ease; }
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+.edit-toggle.active { background: var(--gold); color: var(--navy); }
+body.editing [contenteditable="true"] { outline: 1px dashed rgba(200,168,112,.6); outline-offset: 4px; cursor: text; }
+.toast { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); z-index: 10002; background: var(--navy); color: var(--text-warm);
+         border: 1px solid var(--gold); padding: 10px 18px; font: 400 15px/1.4 var(--f-sans); opacity: 0; transition: opacity .3s; pointer-events: none; }
+.toast.show { opacity: 1; }
+@media print { .progress, .edit-hotzone, .edit-toggle, .toast { display: none !important; } }
+
+/* ===========================================================
+   ENERGY FIBRES THEME — overrides for the slide components
+   Canvas#fibres sits behind a transparent stage. Headings are
+   Geist 400 with tight tracking; eyebrows carry a gold ring.
+   =========================================================== */
+.fibres { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+.deck-viewport { background: transparent; z-index: 1; }
+.deck-stage, .slide { background: transparent; }
+
+/* type */
+.h1, .h2 { font-weight: 400; letter-spacing: -0.022em; }
+.h2 { font-size: 54px; line-height: 1.3; }
+.h3 { font-weight: 500; letter-spacing: -0.01em; }
+.h1 em, .h2 em, .h3 em, .lead em { font-style: normal; font-weight: inherit; font-family: inherit; color: var(--gold); }
+.lead { font-weight: 300; }
+.num { font-weight: 500; }
+.chrome .sec { color: var(--gold); }
+
+/* eyebrows: 500, uppercase, 0.24em, 14px gold ring in front */
+.kicker, .cover .kick {
+    display: flex; align-items: center; gap: 16px;
+    font: 500 17px/1 var(--f-sans); letter-spacing: .24em; text-transform: uppercase; color: var(--text-warm);
+}
+.kicker .th, .cover .kick .th { letter-spacing: .04em; }
+.kicker::after { display: none; }
+.kicker::before, .cover .kick::before {
+    content: ""; flex: none; width: 14px; height: 14px; border-radius: 50%;
+    border: 1.5px solid var(--gold); box-shadow: 0 0 10px rgba(231, 189, 100, .5), inset 0 0 4px rgba(231, 189, 100, .4);
+}
+
+/* cover = hero */
+.cover .rule { display: none; }
+.cover .kick { top: 250px; }
+.cover .h1 { top: 300px; width: 1040px; font: 400 80px/1.24 var(--f-serif); letter-spacing: -0.022em; color: var(--cream); }
+.cover .dek { color: rgba(245, 244, 247, .62); }
+.cover .chrome-top, .cover .chrome-bot { font-family: var(--f-mono); }
+.cover .side { padding: 44px 48px; border: 1px solid var(--bd); border-radius: 16px;
+               background: rgba(21, 18, 16, .62); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.cover .fig b { font: 400 80px/1 var(--f-serif); letter-spacing: -0.03em; }
+.cover .fig > span { color: rgba(245, 244, 247, .62); }
+
+/* panels and cards: #151210, 16px radius */
+.equip .pic, .adp .pic { background: #efe8dc; border-radius: 14px; }
+.adp .pic { border-radius: 14px 14px 0 0; margin: 0 6px; }
+.lane { border-radius: 16px; background: rgba(21, 18, 16, .55); }
+.node { background: rgba(21, 18, 16, .86); border-radius: 12px; }
+.tablet { background: #151210; border: 1px solid rgba(231, 189, 100, .45); border-radius: 16px;
+          box-shadow: 0 0 60px rgba(231, 189, 100, .08); }
+.tablet .h3 { color: var(--cream); }
+.adp .sel, .cmp .tab { background: rgba(231, 189, 100, .07); }
+.adp .pic.sel { background: #efe8dc; }
+.tip { border-radius: 10px; }
+.edit-toggle { border-radius: 50%; }
+.toast { border-radius: 999px; }
+
+/* summary = dashboard card rising out of the iris */
+.sum { perspective: 1400px; }
+.sum .h1 { font: 400 72px/1.28 var(--f-serif); letter-spacing: -0.022em; text-shadow: 0 2px 30px rgba(14, 9, 4, .8); }
+.dash {
+    margin-top: auto; padding: 40px 48px 30px; border-radius: 16px;
+    background: rgba(21, 18, 16, .92); border: 1px solid rgba(231, 189, 100, .16);
+    box-shadow: 0 -20px 120px rgba(231, 189, 100, .10), 0 40px 80px rgba(0, 0, 0, .5);
+    transform-origin: 50% 0;
+}
+.dash .take { margin-top: 0; }
+.dash .next { margin-top: 32px; }
+[data-anim="dash"] {
+    opacity: 0; transform: translateY(420px) rotateX(48deg);
+    transition: opacity .9s ease .2s, transform 2.4s cubic-bezier(.3, .05, .12, 1) .2s;
+}
+.slide.visible [data-anim="dash"] { opacity: 1; transform: none; }
+
+/* scramble-in: each glyph shows a random stand-in until it resolves */
+.sc { position: relative; }
+.sc.u { color: transparent; }
+.sc.u::after { content: attr(data-r); position: absolute; left: 0; top: 0; color: var(--fg); opacity: .45; }
+em .sc.u::after { color: var(--gold); }
+
+/* === 14 · HYPOTHESIS CHECK ===
+   one row per hypothesis: id · claim · evidence (with report section) · verdict stamp.
+   verdict never relies on colour alone: icon + word, solid gold = confirmed, dashed = still open */
+.hyp { margin-top: 30px; display: flex; flex-direction: column; }
+.hyp .row { display: grid; grid-template-columns: 96px 1fr 1fr 250px; border-top: 1px solid var(--bd); }
+.hyp .row:last-child { border-bottom: 1px solid var(--bd); }
+.hyp .row > div { padding: 16px 26px; font: 400 20px/1.5 var(--f-sans); color: var(--fg); display: flex; flex-direction: column; justify-content: center; }
+.hyp .row > div:first-child { padding-left: 0; }
+.hyp .hd { border-top: 0; }
+.hyp .hd > div { padding-top: 0; padding-bottom: 14px; font: 500 15px/1.4 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--fg2); }
+.hyp .hd .th { font-size: 18px; letter-spacing: .02em; }
+.hyp .id { font: 500 26px/1 var(--f-mono) !important; color: var(--gold) !important; }
+.hyp .claim { font-weight: 500 !important; font-size: 21px !important; }
+.hyp .ev { color: var(--fg2) !important; }
+.hyp .ev .ref { display: block; margin-top: 6px; font: 500 14px/1.3 var(--f-mono); letter-spacing: .08em; color: var(--gold); opacity: .8; }
+.verdict { display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; padding: 9px 18px; border-radius: 999px;
+           font: 500 19px/1 var(--f-sans); white-space: nowrap; }
+.verdict i { font-style: normal; font-family: var(--f-mono); }
+.verdict.ok   { border: 1.5px solid var(--gold); color: var(--gold); background: rgba(231, 189, 100, .1); }
+.verdict.open { border: 1.5px dashed var(--fg2); color: var(--fg); }
+.hyp .row.pending .claim, .hyp .row.pending .id { opacity: .85; }
+.hyp-score { display: flex; align-items: baseline; gap: 22px; margin-top: 18px; }
+.hyp-score .num { font-size: 64px; line-height: 1; }
+.hyp-score .txt { font-size: 21px; color: var(--fg2); }
+
+/* ===========================================================
+   FIELD WORKFLOW (slide 11) — step list + photo stage.
+   Each new photo opens as a soft circle from its point of
+   interest while a magnifier (crosshair + two rings) spins in;
+   the photo settles from a slight push-in. Vignette + grain.
+   =========================================================== */
+@property --r { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+.wf { display: grid; grid-template-columns: 540px 1fr; gap: 56px; margin-top: 30px; flex: 1; min-height: 0; }
+.wf-list { display: flex; flex-direction: column; }
+.wf-item { display: grid; grid-template-columns: 58px 1fr; padding: 15px 0; border-top: 1px solid var(--bd); cursor: pointer; outline: none; position: relative; }
+.wf-item:last-child { border-bottom: 1px solid var(--bd); }
+.wf-item::before { content: ""; position: absolute; left: 0; top: -1px; height: 2px; width: 0; background: var(--gold); transition: width .6s var(--ease-enter); }
+.wf-item.on::before { width: 100%; }
+.wf-item .num { font-size: 24px; line-height: 1.5; color: var(--fg3); transition: color .4s; }
+.wf-item .h3 { font-size: 23px; line-height: 1.5; color: var(--fg2); transition: color .4s; }
+.wf-item.on .num, .wf-item.done .num { color: var(--gold); }
+.wf-item.on .h3 { color: var(--fg); }
+.wf-item:hover .h3, .wf-item:focus-visible .h3 { color: var(--fg); }
+.wf-d { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .55s var(--ease-enter); }
+.wf-d > p { overflow: hidden; font-size: 18px; line-height: 1.65; color: var(--fg2); opacity: 0; transform: translateY(14px); transition: opacity .5s, transform .6s var(--ease-enter); }
+.wf-item.on .wf-d { grid-template-rows: 1fr; }
+.wf-item.on .wf-d > p { opacity: 1; transform: none; padding-top: 6px; transition-delay: .12s; }
+
+.wf-fig { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.wf-stage { position: relative; aspect-ratio: 1600 / 842; border-radius: 14px; overflow: hidden; background: #0b0805; border: 1px solid var(--bd); isolation: isolate; }
+.wf-shot { position: absolute; inset: 0; visibility: hidden; }
+.wf-shot img { width: 100%; height: 100%; object-fit: cover; display: block; transform-origin: var(--fx) var(--fy); }
+.wf-shot.under { visibility: visible; z-index: 1; }
+.wf-shot.on { visibility: visible; z-index: 2; --r: 160%;
+    -webkit-mask: radial-gradient(circle at var(--fx) var(--fy), #000 calc(var(--r) - 9%), transparent var(--r));
+            mask: radial-gradient(circle at var(--fx) var(--fy), #000 calc(var(--r) - 9%), transparent var(--r));
+    transition: --r 1.25s cubic-bezier(.32, .02, 0, 1); }
+.wf-shot.on.go { --r: 0%; transition: none; }
+.wf-shot.on img { animation: wfPush 2.4s cubic-bezier(.16, 1, .3, 1) both; }
+.wf-shot.on.go img { animation: none; }
+@keyframes wfPush { from { transform: scale(1.1); } to { transform: scale(1); } }
+
+.wf-fx { position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(8, 6, 4, .55) 100%); }
+.wf-fx::after { content: ""; position: absolute; inset: -50%; opacity: .14; mix-blend-mode: soft-light;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    animation: wfGrain .9s steps(4) infinite; }
+@keyframes wfGrain { 0% { transform: translate(0, 0); } 25% { transform: translate(-6%, 4%); } 50% { transform: translate(5%, -7%); } 75% { transform: translate(-3%, 8%); } 100% { transform: translate(0, 0); } }
+
+.wf-hud { position: absolute; z-index: 4; left: 26px; top: 20px; display: flex; align-items: baseline; gap: 8px;
+    font-family: var(--f-mono); color: var(--cream); text-shadow: 0 0 22px rgba(0, 0, 0, .55); }
+.wf-no { font-size: 44px; font-weight: 500; letter-spacing: -.02em; color: var(--gold); }
+.wf-of { font-size: 18px; letter-spacing: .14em; opacity: .75; }
+
+.wf-mag { position: absolute; z-index: 5; width: 0; height: 0; left: 50%; top: 50%; pointer-events: none;
+    transition: left .01s .45s, top .01s .45s; }
+.wf-mag svg { position: absolute; width: 190px; height: 190px; max-width: none; max-height: none; left: -95px; top: -95px; overflow: visible;
+    fill: none; stroke: var(--cream); filter: drop-shadow(0 0 10px rgba(0, 0, 0, .6)); }
+.wf-cross { stroke-width: 2.4; transform-origin: 150px 150px; }
+.wf-r1 { stroke-width: 1.6; transform-origin: 150px 150px; }
+.wf-r2 { stroke-width: 1.1; opacity: .6; transform-origin: 150px 150px; }
+.wf-mag .wf-cross, .wf-mag .wf-r1, .wf-mag .wf-r2 { opacity: 0; transform: scale(0) rotate(33deg); }
+.wf-mag .wf-r2 { transform: scale(0) rotate(-33deg); }
+.wf-mag.in .wf-cross { opacity: 1; transform: none; transition: transform .7s cubic-bezier(.32, .02, 0, 1) .45s, opacity .3s .45s; }
+.wf-mag.in .wf-r1 { opacity: 1; transform: none; transition: transform .9s cubic-bezier(.32, .02, 0, 1) .5s, opacity .3s .5s; }
+.wf-mag.in .wf-r2 { opacity: .6; transform: none; transition: transform .9s cubic-bezier(.32, .02, 0, 1) .6s, opacity .3s .6s; }
+.wf-tag { position: absolute; left: 92px; top: -112px; display: flex; align-items: center; gap: 10px; white-space: nowrap;
+    padding: 8px 14px; border-radius: 40px; background: rgba(14, 9, 4, .72); border: 1px solid rgba(231, 189, 100, .45);
+    font: 500 15px/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--cream);
+    opacity: 0; transform: translateY(10px); }
+.wf-tag i { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+.wf-mag.in .wf-tag { opacity: 1; transform: none; transition: opacity .4s .85s, transform .6s var(--ease-enter) .85s; }
+.wf-mag.flip .wf-tag { left: auto; right: 92px; }
+
+.wf-bar { position: absolute; z-index: 4; left: 26px; right: 26px; bottom: 20px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.wf-bar i { height: 3px; border-radius: 3px; background: rgba(245, 244, 247, .28); position: relative; overflow: hidden; }
+.wf-bar i::after { content: ""; position: absolute; inset: 0; background: var(--gold); transform: scaleX(0); transform-origin: left; transition: transform .6s var(--ease-enter); }
+.wf-bar i.done::after, .wf-bar i.on::after { transform: scaleX(1); }
+
+.wf-cap { display: flex; justify-content: space-between; font-size: 16px; }
+.wf-key { font-family: var(--f-mono); letter-spacing: .1em; color: var(--fg3); }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="edit-hotzone" id="editHotzone"></div>
+<button class="edit-toggle" id="editToggle" title="แก้ไขข้อความ (E)" aria-label="สลับโหมดแก้ไขข้อความ">EDIT</button>
+<div class="toast" id="toast" role="status"></div>
+
+<!-- WebGL2 light-fibre background (drawn by the ENERGY FIBRES script) -->
+<canvas class="fibres" id="fibres" aria-hidden="true"></canvas>
+
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+
+<!-- ===========================================================
+     01 · COVER
+     =========================================================== -->
+<section class="slide dark cover active" aria-label="ปก">
+    <div class="chrome-top" data-anim="fade"><span>Infra Plus Co., Ltd. — <span class="gold th">ฝ่าย SIT</span></span><span><span class="th">รายงานทดสอบภาคสนาม</span> · 12.2569</span></div>
+    <div class="kick" data-anim style="--d:1">RAPTOR-45 · VIEWPOINT 2 · CHCNAV iBASE</div>
+    <div class="rule" data-anim style="--d:2"></div>
+    <h1 class="h1" data-anim style="--d:2">การทดสอบและตั้งค่าระบบสำรวจ Raptor-45 ร่วมกับ <em>Android Tablet</em></h1>
+    <p class="dek" data-anim style="--d:3">ทางเลือกเสริมควบคู่ระบบ Laptop / Talon-2 สำหรับงานรถเข็น 8 ช่อง พร้อมมาตรฐานการเชื่อมต่อ Gigabit LAN และพิกัด GNSS RTK</p>
+    <div class="side">
+        <div class="fig" data-anim style="--d:4"><b>8 ch</b><span>เรดาร์ 450 MHz ส่งผ่านสาย Gigabit LAN</span></div>
+        <div class="fig" data-anim style="--d:5"><b>~105</b><span>Mbps อัตราข้อมูลพีค เกินขีดสาย 100 Mbps</span></div>
+        <div class="fig" data-anim style="--d:6"><b>1–2 <span class="th">ชม.</span></b><span>รอบสำรวจที่เหมาะกับชุดแท็บเล็ต</span></div>
+    </div>
+    <div class="chrome-bot" data-anim="fade"><span>ImpulseRadar Raptor-45 Pushcart</span><span class="count"></span></div>
+</section>
+
+<!-- ===========================================================
+     02 · INTRO — why test, 4 dimensions, scope
+     =========================================================== -->
+<section class="slide light" aria-label="ที่มาและแนวคิด">
+<div class="frame">
+    <div class="chrome"><span><span class="sec">CH.01</span> · <span class="th">บทนำและวัตถุประสงค์</span></span><span class="count"></span></div>
+    <div class="body">
+        <div class="kicker" data-anim><span class="th">ที่มาและแนวคิดการทดสอบ</span></div>
+        <h2 class="h2" data-anim style="--d:1">ทางเลือก<em class="t">เสริม</em> ไม่ใช่ทดแทนระบบเดิม</h2>
+        <div class="intro">
+            <div>
+                <p class="lead" data-anim style="--d:2">ชุด Raptor-45 Pushcart ร่วมกับ Laptop / Talon-2 ทำงานได้ดีและเสถียรสูงอยู่แล้ว การทดสอบนี้เพิ่ม<em>แท็บเล็ต Android</em> (ViewPoint 2) เป็นอีกทางเลือก ให้ทีมเลือกอุปกรณ์ได้ยืดหยุ่นตามลักษณะหน้างาน</p>
+                <div class="scope" data-anim style="--d:3">
+                    <div class="lab"><span class="th">ขอบเขตการทดสอบ</span></div>
+                    <p class="txt">เฉพาะชุดรถเข็น <b>Raptor-45 Pushcart 8 ช่อง</b> (450 MHz)<br>รุ่นติดตั้งรถยนต์ 18 ช่อง ยังใช้ Laptop / Talon-2 เป็นหลัก</p>
+                </div>
+            </div>
+            <div class="dims">
+                <div class="lab" data-anim style="--d:2;margin-bottom:18px"><span class="th">ประเมินความเหมาะสมใน 4 มิติ</span></div>
+                <div class="row" data-anim style="--d:3"><span class="num">01</span><div><div class="h3">ความยืดหยุ่น</div><p class="cap">เลือกใช้อุปกรณ์ตามสภาพหน้างาน</p></div></div>
+                <div class="row" data-anim style="--d:4"><span class="num">02</span><div><div class="h3">ความคล่องตัวบนรถเข็น</div><p class="cap">อุปกรณ์ควบคุมเล็ก เบา </p></div></div>
+                <div class="row" data-anim style="--d:5"><span class="num">03</span><div><div class="h3">เชื่อมต่อแยกช่องทาง</div><p class="cap">ข้อมูลเรดาร์ผ่านสาย LAN · พิกัดผ่าน Bluetooth</p></div></div>
+                <div class="row" data-anim style="--d:6"><span class="num">04</span><div><div class="h3">รายงานหน้างานทันที</div><p class="cap">ออกรายงานสรุปเบื้องต้นได้ที่หน้างาน</p></div></div>
+            </div>
+        </div>
+    </div>
+    <div class="foot"><span>Raptor-45 × Android Tablet</span><span>Infra Plus · SIT</span></div>
+</div>
+</section>
+
+<!-- ===========================================================
+     03 · OBJECTIVES + EQUIPMENT (images 01–04)
+     =========================================================== -->
+<section class="slide dark" aria-label="วัตถุประสงค์และอุปกรณ์">
+<div class="frame">
+    <div class="chrome"><span><span class="sec">CH.01</span> · <span class="th">บทนำและวัตถุประสงค์</span></span><span class="count"></span></div>
+    <div class="body">
+        <div class="kicker" data-anim><span class="th">วัตถุประสงค์</span></div>
+        <h2 class="h2" data-anim style="--d:1">สองเป้าหมาย กับ<em class="t">อุปกรณ์ 4 ชิ้น</em>ที่ใช้ทดสอบ</h2>
+        <div class="obj">
+            <div class="item" data-anim style="--d:2"><span class="num">01</span><p class="txt">ออกแบบโครงสร้างการเชื่อมต่อ และคัดเลือกอะแดปเตอร์ USB-C to Gigabit LAN ที่รองรับแบนด์วิดท์ของ Raptor-45 (8 ช่อง) และระบบ Android</p></div>
+            <div class="item" data-anim style="--d:3"><span class="num">02</span><p class="txt">จัดทำมาตรฐานค่าตั้ง Ethernet (Static IP), CHCNAV iBase RTK และพารามิเตอร์ในแอป ViewPoint 2 พร้อมบันทึกผลทดสอบจริง</p></div>
+        </div>
+        <div class="equip">
+            <div data-anim style="--d:4"><div class="pic"><img src="assets/01-equipment-raptor45-pushcart-gpr.jpg" alt="ชุดเรดาร์ ImpulseRadar Raptor-45 Pushcart"></div>
+                <div class="lab">GPR · ImpulseRadar</div><div class="h3">Raptor-45 Pushcart</div><p class="cap">8 ช่องสัญญาณ · 450 MHz</p></div>
+            <div data-anim style="--d:5"><div class="pic"><img src="assets/02-equipment-chcnav-ibase-gnss-rtk.jpg" alt="เครื่องรับ GNSS CHCNAV iBase"></div>
+                <div class="lab">GNSS RTK</div><div class="h3">CHCNAV iBase</div><p class="cap">โหมด Rover · ส่งพิกัดทาง Bluetooth</p></div>
+            <div data-anim style="--d:6"><div class="pic"><img src="assets/03-equipment-android-tablet-viewpoint2.jpg" alt="แท็บเล็ต Android พร้อมแอป ViewPoint 2"></div>
+                <div class="lab">Controller · <span class="th">แอป</span></div><div class="h3">Android Tablet + ViewPoint 2</div><p class="cap">ควบคุม แสดงผล และออกรายงาน</p></div>
+            <div data-anim style="--d:7"><div class="pic"><img src="assets/04-equipment-cudy-ue10c-usbc-lan-adapter.png" alt="อะแดปเตอร์ Cudy UE10C USB-C to LAN"></div>
+                <div class="lab">USB-C → LAN</div><div class="h3">Cudy UE10C</div><p class="cap">UE10C_EU V1.0 · Gigabit RJ45</p></div>
+        </div>
+    </div>
+    <div class="foot"><span>Raptor-45 × Android Tablet</span><span>Infra Plus · SIT</span></div>
+</div>
+</section>
+
+<!-- ===========================================================
+     04 · DUAL-CHANNEL ARCHITECTURE (redrawn from fig. 2.1)
+     =========================================================== -->
+<section class="slide light" aria-label="สถาปัตยกรรมการเชื่อมต่อ">
+<div class="frame">
+    <div class="chrome"><span><span class="sec">CH.02</span> · <span class="th">โครงสร้างระบบและการเลือกอุปกรณ์</span></span><span class="count"></span></div>
+    <div class="body">
+        <div class="kicker" data-anim>Dual-Channel Architecture</div>
+        <h2 class="h2" data-anim style="--d:1">แยกข้อมูลเป็น<em class="t">สองช่องทาง</em> ตามขนาดข้อมูล</h2>
+        <div class="arch">
+            <div class="lanes">
+                <div class="lane" data-anim style="--d:2">
+                    <div class="lab"><span class="gold">CH 1</span> · <span class="th">พิกัด GNSS RTK — ข้อมูลขนาดเล็ก · ไร้สายผ่าน Bluetooth</span></div>
+                    <div class="flow">
+                        <div class="node"><div class="h3">ดาวเทียม GNSS + CORS</div><p class="cap">โครงข่าย DOL CORS</p></div>
+                        <div class="conn"><span class="lab">4G / RTCM</span><div class="line"><i></i></div></div>
+                        <div class="node"><div class="h3">CHCNAV iBase</div><p class="cap">โหมด Rover · RTK Fixed · ส่ง NMEA GPGGA</p></div>
+                        <div class="conn out"><span class="lab">Bluetooth<br>NMEA</span><div class="line"><i style="animation-delay:-.8s"></i></div></div>
+                    </div>
+                </div>
+                <div class="lane" data-anim style="--d:3">
+                    <div class="lab"><span class="gold">CH 2</span> · <span class="th">คลื่นเรดาร์ GPR 8 ช่อง — ข้อมูลขนาดใหญ่ · สาย Gigabit LAN</span></div>
+                    <div class="flow">
+                        <div class="node"><div class="h3">Raptor-45 Pushcart</div><p class="cap">เสาอากาศ 8 ช่อง 450 MHz<br>Switchbox 10.10.x.x</p></div>
+                        <div class="conn"><span class="lab">UDP / IPv4</span><div class="line"><i style="animation-delay:-.4s"></i></div></div>
+                        <div class="node"><div class="h3">สาย LAN Cat5e/6</div><p class="cap">Gigabit Ethernet<br>10/100/1000 Mbps</p></div>
+                        <div class="conn"><span class="lab">RJ45</span><div class="line"><i style="animation-delay:-1.2s"></i></div></div>
+                        <div class="node key"><div class="h3">Cudy UE10C</div><p class="cap">USB-C 3.0 → RJ45<br>RTL8153B · Android 4.2+</p></div>
+                        <div class="conn out"><span class="lab">USB-C 3.0<br>5 Gbps</span><div class="line"><i style="animation-delay:-1.6s"></i></div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="tablet" data-anim style="--d:4">
+                <div class="lab" style="color:var(--gold)">Endpoint</div>
+                <div class="h3">Android Tablet<br><em>ViewPoint 2</em></div>
+                <div class="kv"><span class="lab">Static IP</span><span>10.10.255.252</span><span class="lab">Gateway</span><span>10.10.0.1</span></div>
+                <p class="txt">รวมภาพเรดาร์ 8 ช่อง + พิกัด RTK สดที่หน้างาน</p>
+                <div class="outs"><span class="tag">B-Scan</span><span class="tag">3D Slice</span><span class="tag">PDF</span></div>
+            </div>
+        </div>
+    </div>
+    <div class="foot"><span><span class="th">อ้างอิงรูปที่ 2.1 ในรายงาน</span></span><span>Infra Plus · SIT</span></div>
+</div>
+</section>
+
+<!-- ===========================================================
+     05 · BANDWIDTH CALCULATION
+     =========================================================== -->
+<section class="slide dark" aria-label="การคำนวณแบนด์วิดท์">
+<div class="frame">
+    <div class="chrome"><span><span class="sec">CH.02</span> · <span class="th">ทำไมต้องใช้สาย Gigabit</span></span><span class="count"></span></div>
+    <div class="body">
+        <div class="kicker" data-anim>Bandwidth · <span class="th">การคำนวณ</span></div>
+        <h2 class="h2" data-anim style="--d:1">ใช้งานปกติราว 10–15 Mbps แต่พีคแตะ <em>~105 Mbps</em></h2>
+        <div class="calc">
+            <div data-anim style="--d:2">
+                <div class="lab">01 · <span class="th">ขนาดข้อมูลต่อ 1 สแกน</span></div>
+                <div class="eq">
+                    <span><span class="num">8</span> ช่อง × <span class="num">512</span> samples × <span class="num">~4</span> bytes</span>
+                    <span class="op">= 16,384 bytes / สแกน</span>
+                    <span class="op">× 8 bits ต่อ byte</span>
+                    <span style="margin-top:14px"><span class="num big">131,072</span></span>
+                    <span class="cap">bits ต่อสแกน — หน่วยเดียวกับความเร็วสาย LAN (Mbps)</span>
+                </div>
+            </div>
+            <div data-anim style="--d:3">
+                <div class="lab">02 · <span class="th">อัตราการสแกน (สแกน/วินาที)</span></div>
+                <p class="txt" style="font-size:20px;color:var(--fg2);margin-bottom:6px">ความเร็วเดินเข็น ÷ ระยะจุดสแกน 2 ซม. (0.02 ม.)</p>
+                <div class="rate"><span class="txt">เดินช้า 1.0 ม./วินาที<br><span class="cap">~3.6 กม./ชม.</span></span><span class="num">50</span></div>
+                <div class="rate"><span class="txt">เดินเร็ว 1.4 ม./วินาที<br><span class="cap">~5.0 กม./ชม.</span></span><span class="num">70</span></div>
+                <div class="rate"><span class="txt">สูงสุดตามสเปก<br><span class="cap">ติดรถยนต์ &gt;130 กม./ชม. ที่ระยะ 5 ซม.</span></span><span class="num">&gt;800</span></div>
+            </div>
+            <div data-anim style="--d:4">
+                <div class="lab">03 · <span class="th">แบนด์วิดท์ที่ต้องใช้</span></div>
+                <div class="rate" style="border-top:0;padding-top:0"><span><span class="num big">10–15</span><br><span class="cap">Mbps ขณะเดินเข็นปกติ (คำนวณดิบ ~9.18 Mbps)</span></span></div>
+                <div class="rate" style="padding-top:26px"><span><span class="num big">~105</span><br><span class="cap">Mbps ที่อัตราพีค &gt;800 สแกน/วินาที</span></span></div>
+                <p class="cap note">พีคสูงกว่าความเร็วจริงของสาย 100 Mbps (~85–90 Mbps) → เสี่ยงคอขวดและภาพค้าง</p>
+            </div>
+        </div>
+        <p class="cap src" data-anim style="--d:5">ที่มา: ImpulseRadar Raptor-45 Technical Data Sheet และ Raptor User Manual — ระบุอัตราสแกนสูงสุด &gt;800 สแกน/วินาที และกำหนดพอร์ตสื่อสารมาตรฐานเป็น Ethernet 1 GB (1,000 Mbps)</p>
+    </div>
+    <div class="foot"><span>Raptor-45 × Android Tablet</span><span>Infra Plus · SIT</span></div>
+</div>
+</section>
+
+<!-- ===========================================================
+     06 · BANDWIDTH CHART (redrawn from fig. 2.2) — log scale 1–10,000 Mbps
+     Bar left/width are set by JS from data-v (Mbps) on a log10 axis.
+     =========================================================== -->
+<section class="slide dark" aria-label="กราฟเปรียบเทียบแบนด์วิดท์">
+<div class="frame">
+    <div class="chrome"><span><span class="sec">CH.02</span> · <span class="th">ทำไมต้องใช้สาย Gigabit</span></span><span class="count"></span></div>
+    <div class="body">
+        <div class="kicker" data-anim>Bandwidth · Log scale</div>
+        <h2 class="h2" data-anim style="--d:1">Fast Ethernet <em class="t">รับพีคไม่ไหว</em> — ต้องใช้ <em>Gigabit</em></h2>
+        <div class="chartwrap">
+            <div data-anim style="--d:2">
+                <div class="legend">
+                    <span><i class="sw dem"></i>ความต้องการของเรดาร์</span>
+                    <span><i class="sw cap"></i>ความเร็วใช้งานจริงของช่องสัญญาณ</span>
+                    <span><i class="sw sel"></i>ช่องสัญญาณที่เลือกใช้</span>
+                </div>
+                <div class="chart" id="bwChart">
+                    <div class="plotgrid" id="bwGrid"></div>
+                    <div class="crow"><div class="nm">Raptor-45 เดินเข็นปกติ<small>50–70 สแกน/วินาที</small></div>
+                        <div class="plot"><div class="bar dem" data-v="15" data-tip="<b>~10–15 Mbps</b><br>ใช้งานปกติขณะเดินเข็น (คำนวณดิบ ~9.18 Mbps)"></div><span class="val">~10–15 Mbps</span></div></div>
+                    <div class="crow"><div class="nm">Fast Ethernet<small>สาย 100 Mbps · ใช้ 2 คู่สาย</small></div>
+                        <div class="plot"><div class="bar cap" data-v="90" data-tip="<b>~85–90 Mbps</b><br>ความเร็วใช้งานจริง ต่ำกว่าพีคของเรดาร์ → คอขวด"></div><span class="val">~90 Mbps <small>คอขวด</small></span></div></div>
+                    <div class="crow"><div class="nm">Raptor-45 อัตราพีค<small>&gt;800 สแกน/วินาที</small></div>
+                        <div class="plot"><div class="bar dem" data-v="105" data-tip="<b>~105 Mbps</b><br>อัตราพีคตามสเปก เกินขีดจำกัดสาย 100 Mbps"></div><span class="val">~105 Mbps</span></div></div>
+                    <div class="crow"><div class="nm">Gigabit Ethernet<small>สาย 1,000 Mbps · ใช้ 4 คู่สาย</small></div>
+                        <div class="plot"><div class="bar sel" data-v="940" data-tip="<b>~940 Mbps</b><br>สูงกว่าค่าพีค ~9–10 เท่า"></div><span class="val">~940 Mbps <small>≈ 9–10 เท่าของพีค</small></span></div></div>
+                    <div class="crow"><div class="nm">พอร์ต USB 3.0<small>Cudy UE10C → แท็บเล็ต</small></div>
+                        <div class="plot"><div class="bar cap" data-v="5000" data-tip="<b>5,000 Mbps</b><br>ไม่เกิดคอขวดฝั่ง USB-C"></div><span class="val">5,000 Mbps</span></div></div>
+                    <div class="axis" id="bwAxis"><span class="t">Mbps (สเกลลอการิทึม)</span></div>
+                    <div class="tip" id="bwTip"></div>
+                </div>
+                <!-- Table view for screen readers -->
+                <table class="sr"><caption>แบนด์วิดท์ (Mbps)</caption>
+                    <tr><th>รายการ</th><th>Mbps</th></tr>
+                    <tr><td>Raptor-45 เดินเข็นปกติ</td><td>10–15</td></tr><tr><td>Fast Ethernet (ใช้งานจริง)</td><td>85–90</td></tr>
+                    <tr><td>Raptor-45 อัตราพีค</td><td>~105</td></tr><tr><td>Gigabit Ethernet (ใช้งานจริง)</td><td>~940</td></tr>
+                    <tr><td>พอร์ต USB 3.0</td><td>5,000</td></tr></table>
+            </div>
+            <div class="why" data-anim style="--d:3">
+                <div class="h3">คุณสมบัติของสาย LAN</div>
+                <ul class="dash">
+                    <li>สายทองแดง 4 คู่บิดเกลียว (8 เส้น) ส่งแบบ Full-Duplex รับ-ส่งพร้อมกัน</li>
+                    <li>กันสัญญาณรบกวนแม่เหล็กไฟฟ้าในเมืองได้ดีกว่า Wi-Fi และหน่วงต่ำมาก</li>
+                    <li>Fast Ethernet ใช้งานจริง ~85–90 Mbps ต่ำกว่าพีค เสี่ยงภาพค้าง</li>
+                    <li>Gigabit (~940 Mbps) คู่กับ USB 3.0 (5,000 Mbps) จึงไม่มีคอขวดตลอดเส้นทาง</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="foot"><span><span class="th">อ้างอิงรูปที่ 2.2 ในรายงาน · ชี้ที่แท่งกราฟเพื่อดูรายละเอียด</span></span><span>Infra Plus · SIT</span></div>
+</div>
+</section>
+
+<!-- ===========================================================
+     07 · ADAPTER SELECTION (images 07–09, table 2.1)
+     =========================================================== -->
+<section class="slide light" aria-label="การคัดเลือกอะแดปเตอร์">
+<div class="frame">
+    <div class="chrome"><span><span class="sec">CH.02</span> · <span class="th">การคัดเลือกอุปกรณ์</span></span><span class="count"></span></div>
+    <div class="body">
+        <div class="kicker" data-anim>Adapter · <span class="th">สเปก Cudy UE10C</span></div>
+        <h2 class="h2" data-anim style="--d:1">Android ลงไดรเวอร์เองไม่ได้ จึงเลือก <em>Cudy UE10C</em></h2>
+        <div class="adp solo" data-anim style="--d:2">
+            <div class="pic sel"><img src="assets/07-fig2-3-adapter-cudy-ue10c-selected.jpg" alt="กล่อง Cudy UE10C"></div>
+
+            <div class="hd sel"><div class="h3">Cudy UE10C</div><span><span class="tag"><span class="th">อันดับ 1 — แนะนำใช้</span></span></span></div>
+
+            <div class="rl"><span class="th">หัวเสียบ / ความเร็ว</span></div>
+            <div class="sel ok">USB-C 3.0 · Gigabit 1,000 Mbps</div>
+
+            <div class="rl"><span class="th">Android ข้างกล่อง</span></div>
+            <div class="sel ok">ระบุชัดเจน · Android 4.2+</div>
+
+            <div class="rl"><span class="th">วัสดุ / ไฟสถานะ / PD</span></div>
+            <div class="sel">อะลูมิเนียม · มีไฟ Link &amp; Act LED · ไม่มี PD</div>
+
+            <div class="rl"><span class="th">ขนาด</span></div>
+            <div class="sel ok">69 × 28.4 × 13.5 mm</div>
+
+            <div class="rl"><span class="th">น้ำหนัก</span></div>
+            <div class="sel ok">26.1 g</div>
+        </div>
+        <p class="cap adp-note" data-anim style="--d:3">Cudy UE10C ใช้ชิป Realtek RTL8153B เป็น Plug &amp; Play บน Android และมีไฟ Link/Act LED ไว้เช็กสัญญาณที่หน้างาน · ขนาด/น้ำหนัก: Cudy UE10C Datasheet</p>
+    </div>
+    <div class="foot"><span>Raptor-45 × Android Tablet</span><span>Infra Plus · SIT</span></div>
+</div>
+</section>
+
+<!-- ===========================================================
+     08 · ETHERNET STATIC IP (image 10)
+     =========================================================== -->
+<section class="slide dark" aria-label="ตั้งค่า Static IP">
+<div class="frame">
+    <div class="chrome"><span><span class="sec">CH.03</span> · <span class="th">การตั้งค่าระบบ</span></span><span class="count"></span></div>
+    <div class="body">
+        <div class="kicker" data-anim>Ethernet · Static IP</div>
+        <h2 class="h2" data-anim style="--d:1">ตั้ง Static IP บนแท็บเล็ต — <em class="t">ปิดสวิตช์ก่อนบันทึก</em></h2>
+        <div class="ip">
+            <div class="steps" data-anim style="--d:2">
+                <div class="step"><span class="num">1</span><div><p class="txt"><b>เปิดเมนู Ethernet</b></p><p class="path">การตั้งค่า → การเชื่อมต่อ → การตั้งค่าการเชื่อมต่อเพิ่มเติม → Ethernet</p></div></div>
+                <div class="step"><span class="num">2</span><p class="txt"><b>ปิดสวิตช์ Ethernet ชั่วคราว</b> — บน Samsung (One UI) ถ้าเปิดค้าง ปุ่มบันทึกจะเป็นสีเทา</p></div>
+                <div class="step"><span class="num">3</span><p class="txt"><b>พิมพ์ค่าเองทุกช่อง</b>  แล้วกดบันทึก</p></div>
+                <div class="step"><span class="num">4</span><p class="txt"><b>เปิดสวิตช์กลับ</b> แล้วกด "เชื่อมต่อไว้"</p></div>
+                <p class="cap tip-box">ดูเลข IPv4 เดิมจาก Labtop : Win+R → ncpa.cpl → Ethernet → Properties → IPv4</p>
+            </div>
+            <div class="kvt" data-anim style="--d:3">
+                <div class="lab" style="margin-bottom:14px"><span class="th">ค่ามาตรฐาน · วง IP คงที่ 10.10.x.x (ไม่มี DHCP)</span></div>
+                <div class="r"><span class="lab">IP</span><span class="num">10.10.255.252</span></div>
+                <div class="r"><span class="lab">Netmask</span><span class="num">255.0.0.0</span></div>
+                <div class="r"><span class="lab">Gateway</span><span class="num">10.10.0.1</span></div>
+                <div class="r"><span class="lab">DNS</span><span class="num">8.8.8.8</span></div>
+                <div class="r"><span class="lab">Proxy</span><span class="none">ไม่มี</span></div>
+            </div>
+            <figure class="shot" data-anim="tilt" style="--d:4">
+                <div class="cs-card device"><img src="assets/10-fig3-1a-tablet-ethernet-static-ip.jpg" alt="หน้าจอตั้งค่า Static IP บนแท็บเล็ต" style="height:534px; object-position:36% 50%"></div>
+                <figcaption class="cap">หน้าต่าง Static IP บนแท็บเล็ต (รูปที่ 3.1 ก)</figcaption>
+            </figure>
+        </div>
+    </div>
+    <div class="foot"><span>Raptor-45 × Android Tablet</span><span>Infra Plus · SIT</span></div>
+</div>
+</section>
+
+<!-- ===========================================================
+     09 · STANDARD PARAMETERS — iBase + ViewPoint 2 (images 11, 12)
+     =========================================================== -->
+<section class="slide light" aria-label="ค่ามาตรฐาน iBase และ ViewPoint 2">
+<div class="frame">
+    <div class="chrome"><span><span class="sec">CH.03</span> · <span class="th">การตั้งค่าระบบ</span></span><span class="count"></span></div>
+    <div class="body">
+        <div class="kicker" data-anim>GNSS · Antenna · Positioning</div>
+        <h2 class="h2" data-anim style="--d:1">ค่ามาตรฐาน <em>CHCNAV iBase</em> และ ViewPoint 2</h2>
+        <div class="par">
+            <table class="ptab" data-anim style="--d:2">
+                <thead><tr><th><span class="th">หมวด</span></th><th><span class="th">ค่ามาตรฐานที่ใช้งานจริง</span></th><th><span class="th">ข้อควรระวัง</span></th></tr></thead>
+                <tbody>
+                <tr><td><div class="h3">CHCNAV iBase</div><span class="cap">GNSS RTK</span></td>
+                    <td>โหมด Rover (CORS 4G/UHF) → RTK Fixed<br>ส่ง NMEA GPGGA <span class="num">1</span> Hz ทาง Bluetooth</td>
+                    <td class="warn">ตัด Bluetooth ออกจากคอนโทรลเลอร์ กันแย่งสัญญาณ · ตั้ง Antenna Height ใน LandStar เป็น <span class="num">0.00</span> ม.</td></tr>
+                <tr><td><div class="h3">ViewPoint 2</div><span class="cap">เรดาร์ (Antenna)</span></td>
+                    <td>Wheel: Push Cart (4-Wheel)<br>Samples <span class="num">512</span> · Soil velocity <span class="num">100</span> m/µs</td>
+                    <td class="warn">ค่ามาตรฐานงานสาธารณูปโภค ปรับจูนความเร็วคลื่นเพิ่มได้จาก Hyperbola ที่หน้างาน</td></tr>
+                <tr><td><div class="h3">ViewPoint 2</div><span class="cap">พิกัด (Positioning)</span></td>
+                    <td>External GPS (Bluetooth) · RTK Fix (4)<br>GPS pole height <span class="num">1.8</span> m <span class="cap">(วัดแนวดิ่งพื้นถึงฐาน CHC · ARP)</span></td>
+                    <td class="warn">กรอกความสูงเสาที่ ViewPoint 2 จุดเดียว ห้ามกรอกซ้ำทั้ง 2 แอป แล้วกด Save unit settings</td></tr>
+                </tbody>
+            </table>
+            <div class="shots" data-anim="tilt" style="--d:3">
+                <figure><div class="cs-card device"><img src="assets/11-fig3-1b-viewpoint2-antenna-settings.jpg" alt="หน้าจอ Antenna Settings ใน ViewPoint 2"></div><figcaption class="cap">Antenna Settings &amp; Project (รูปที่ 3.1 ข)</figcaption></figure>
+                <figure><div class="cs-card device"><img src="assets/12-fig3-1c-viewpoint2-positioning-bt-gps.jpg" alt="หน้าจอ Positioning ใน ViewPoint 2"></div><figcaption class="cap">Positioning — BT GPS &amp; Pole Height (รูปที่ 3.1 ค)</figcaption></figure>
+            </div>
+        </div>
+    </div>
+    <div class="foot"><span>Raptor-45 × Android Tablet</span><span>Infra Plus · SIT</span></div>
+</div>
+</section>
+
+<!-- ===========================================================
+     10 · FIELD START-UP SEQUENCE + 8-CHANNEL CHECK (image 13)
+     =========================================================== -->
+<section class="slide dark" aria-label="ขั้นตอนใช้งานภาคสนาม">
+<div class="frame">
+    <div class="chrome"><span><span class="sec">CH.04</span> · <span class="th">การใช้งานภาคสนาม</span></span><span class="count"></span></div>
+    <div class="body">
+        <div class="kicker" data-anim>Field Operation</div>
+        <h2 class="h2" data-anim style="--d:1">เปิดระบบ 4 ขั้น แล้ว<em class="t">เช็กให้ครบ 8 ช่อง</em></h2>
+        <div class="field">
+            <div class="tl">
+                <div class="e" data-anim style="--d:2"><div class="lab">Step 01</div><div class="h3">เตรียมแผนที่ล่วงหน้า</div><p class="txt">ปิด Ethernet ชั่วคราว ต่อ Wi-Fi/Hotspot เปิด ViewPoint 2 แล้วซูมโหลดแคชแผนที่พื้นที่งาน</p></div>
+                <div class="e" data-anim style="--d:3"><div class="lab">Step 02</div><div class="h3">รอ RTK Fixed</div><p class="txt">เปิด Raptor-45 และ CHCNAV iBase ในที่โล่งแจ้ง</p></div>
+                <div class="e" data-anim style="--d:4"><div class="lab">Step 03</div><div class="h3">ต่อสาย LAN</div><p class="txt">ต่อผ่าน Cudy UE10C เปิดสวิตช์ Ethernet แล้วกด "เชื่อมต่อไว้"</p></div>
+                <div class="e" data-anim style="--d:5" ><div class="lab">Step 04</div><div class="h3">ตรวจก่อนสแกนจริง</div><p class="txt">หมุด GPS มุมขวาบนต้องเป็นสีเขียว และทำ Wheel Calibration</p></div>
+            </div>
+            <div class="checks" data-anim style="--d:4">
+                <div class="h3">เช็กสัญญาณครบ 8 ช่อง</div>
+                <div class="chk"><span class="num">ก</span><p class="txt">ภาพ B-Scan ไหลต่อเนื่องเต็มแถบตามล้อวัดระยะ ไม่ขาดหาย</p></div>
+                <div class="chk"><span class="num">ข</span><p class="txt">ไฟ Link LED บน Cudy UE10C ติดค้าง และ Act LED กะพริบถี่</p></div>
+                <div class="chk"><span class="num">ค</span><p class="txt">เปิดไฟล์ทดสอบสั้น 2–3 ไฟล์ แล้วเลื่อนเช็ก Channel ให้ครบทั้ง 8 ช่อง</p></div>
+            </div>
+            <figure class="photo" data-anim="tilt" style="--d:5">
+                <div class="cs-card rot"><img src="assets/13-fig4-1-field-test-tablet-on-raptor45-cart.jpg" alt="แท็บเล็ต ViewPoint 2 ติดตั้งบนรถเข็น Raptor-45 ต่อผ่าน Cudy UE10C"></div>
+                <figcaption class="cap">ViewPoint 2 บนรถเข็น Raptor-45 ต่อผ่าน Cudy UE10C (รูปที่ 4.1)</figcaption>
+            </figure>
+        </div>
+    </div>
+    <div class="foot"><span>Raptor-45 × Android Tablet</span><span>Infra Plus · SIT</span></div>
+</div>
+</section>
+
+<!-- ===========================================================
+     10b · FIELD WORKFLOW — 6 steps, stepped with ←/→ inside the slide
+     =========================================================== -->
+<section class="slide dark" aria-label="ลำดับการทำงาน 6 ขั้นตอน" data-steps="6">
+<div class="frame">
+    <div class="chrome"><span><span class="sec">CH.04</span> · <span class="th">การใช้งานภาคสนาม</span></span><span class="count"></span></div>
+    <div class="body">
+        <div class="kicker" data-anim>Workflow · <span class="th">ลำดับการเริ่มงาน</span></div>
+        <h2 class="h2" data-anim style="--d:1">เริ่มงานภาคสนามตามลำดับ <em class="t">6 ขั้นตอน</em></h2>
+        <div class="wf">
+            <div class="wf-list" data-anim style="--d:2">
+                <div class="wf-item" role="button" tabindex="0" data-i="0"><span class="num">01</span><div class="wf-t"><div class="h3">เชื่อมต่อ Bluetooth กับ CHCNAV</div><div class="wf-d"><p class="txt">เปิดเครื่องรับสัญญาณ GNSS (CHCNAV iBase) แล้วเชื่อมต่อ Bluetooth เข้ากับแท็บเล็ตให้เรียบร้อย</p></div></div></div>
+                <div class="wf-item" role="button" tabindex="0" data-i="1"><span class="num">02</span><div class="wf-t"><div class="h3">เชื่อมต่อ Raptor-45 ด้วยสาย LAN</div><div class="wf-d"><p class="txt">ต่อสาย LAN จากชุดควบคุม Raptor-45 เข้าแท็บเล็ตผ่าน Cudy UE10C (USB-C to LAN) และตรวจว่าสถานะ Ethernet ทำงานปกติ</p></div></div></div>
+                <div class="wf-item" role="button" tabindex="0" data-i="2"><span class="num">03</span><div class="wf-t"><div class="h3">เปิดโปรแกรม ViewPoint 2</div><div class="wf-d"><p class="txt">เปิดซอฟต์แวร์ ViewPoint 2 บนแท็บเล็ต เพื่อเชื่อมต่อและรับส่งข้อมูลจากอุปกรณ์ทั้งสองชุด</p></div></div></div>
+                <div class="wf-item" role="button" tabindex="0" data-i="3"><span class="num">04</span><div class="wf-t"><div class="h3">ตรวจสอบสถานะ RTK Fixed ของ CHCNAV</div><div class="wf-d"><p class="txt">ตรวจการรับพิกัดจาก CHCNAV ในโปรแกรม ให้สถานะความแม่นยำขึ้นเป็น Fixed (RTK Fixed)</p></div></div></div>
+                <div class="wf-item" role="button" tabindex="0" data-i="4"><span class="num">05</span><div class="wf-t"><div class="h3">ตรวจสัญญาณเรดาร์ครบทั้ง 8 ช่อง</div><div class="wf-d"><p class="txt">ดูหน้าตั้งค่าและคลื่นสัญญาณของ Raptor-45 ยืนยันว่าข้อมูลเข้าครบ Channel 1–8 ไม่มีช่องใดขาดหาย</p></div></div></div>
+                <div class="wf-item" role="button" tabindex="0" data-i="5"><span class="num">06</span><div class="wf-t"><div class="h3">สร้างโปรเจกต์งาน (Create Project)</div><div class="wf-d"><p class="txt">สร้างโปรเจกต์ใหม่ใน ViewPoint 2 ตั้งชื่อและกำหนดรายละเอียดงานให้เรียบร้อยก่อนเริ่มสำรวจจริง</p></div></div></div>
+            </div>
+            <figure class="wf-fig" data-anim style="--d:3">
+                <div class="wf-stage">
+                <div class="wf-shot" style="--fx:45.6%; --fy:32.0%" data-label="Bluetooth · iBase"><img src="assets/13a-workflow-step1-bluetooth-chcnav.jpg" alt="ขั้นตอนที่ 1: เชื่อมต่อ Bluetooth กับ CHCNAV"></div>
+                <div class="wf-shot" style="--fx:46.5%; --fy:43.0%" data-label="Cudy UE10C · RJ45"><img src="assets/13a-workflow-step2-lan-cudy.jpg" alt="ขั้นตอนที่ 2: เชื่อมต่อ Raptor-45 ด้วยสาย LAN" loading="lazy"></div>
+                <div class="wf-shot" style="--fx:54.0%; --fy:29.0%" data-label="ViewPoint 2"><img src="assets/13a-workflow-step3-open-viewpoint2.jpg" alt="ขั้นตอนที่ 3: เปิดโปรแกรม ViewPoint 2" loading="lazy"></div>
+                <div class="wf-shot" style="--fx:64.0%; --fy:25.5%" data-label="RTK Fixed"><img src="assets/13a-workflow-step4-rtk-fixed.jpg" alt="ขั้นตอนที่ 4: ตรวจสอบสถานะ RTK Fixed ของ CHCNAV" loading="lazy"></div>
+                <div class="wf-shot" style="--fx:43.0%; --fy:51.0%" data-label="CH 1–8"><img src="assets/13a-workflow-step5-8-channels.jpg" alt="ขั้นตอนที่ 5: ตรวจสัญญาณเรดาร์ครบทั้ง 8 ช่อง" loading="lazy"></div>
+                <div class="wf-shot" style="--fx:55.0%; --fy:60.0%" data-label="Create Project"><img src="assets/13a-workflow-step6-create-project.jpg" alt="ขั้นตอนที่ 6: สร้างโปรเจกต์งาน (Create Project)" loading="lazy"></div>
+                    <div class="wf-fx" aria-hidden="true"></div>
+                    <div class="wf-hud" aria-hidden="true"><span class="wf-no">01</span><span class="wf-of">/ 06</span></div>
+                    <div class="wf-mag" aria-hidden="true">
+                        <svg viewBox="0 0 300 300">
+                            <g class="wf-cross"><path d="M150 132v-14M150 168v14M132 150h-14M168 150h14"/></g>
+                            <circle class="wf-r1" cx="150" cy="150" r="149" stroke-dasharray="460 20 2 20"/>
+                            <circle class="wf-r2" cx="150" cy="150" r="138" stroke-dasharray="2 6"/>
+                        </svg>
+                        <div class="wf-tag"><i></i><span class="wf-tag-t"></span></div>
+                    </div>
+                    <div class="wf-bar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                </div>
+                <figcaption class="cap wf-cap"><span>ภาพประกอบจำลองขั้นตอน</span><span class="wf-key">← → เลื่อนทีละขั้น</span></figcaption>
+            </figure>
+        </div>
+    </div>
+    <div class="foot"><span>Raptor-45 × Android Tablet</span><span>Infra Plus · SIT</span></div>
+</div>
+</section>
+
+<!-- ===========================================================
+     11 · LAPTOP vs TABLET (table 5.1)
+     =========================================================== -->
+<section class="slide light" aria-label="เปรียบเทียบ Laptop และ Tablet">
+<div class="frame">
+    <div class="chrome"><span><span class="sec">CH.05</span> · <span class="th">สรุปผลการทดสอบ</span></span><span class="count"></span></div>
+    <div class="body">
+        <div class="kicker" data-anim>Laptop vs Tablet · <span class="th">ตารางที่ 5.1</span></div>
+        <h2 class="h2" data-anim style="--d:1">สองระบบ<em class="t">เสริมกัน</em> — เลือกตามลักษณะงาน</h2>
+        <p class="lead" data-anim style="--d:2;margin-top:10px">ผลทดสอบยืนยันว่าแท็บเล็ตใช้งานร่วมกับ Raptor-45 Pushcart และ CHCNAV iBase ได้จริงอย่างมีเสถียรภาพ</p>
+        <div class="cmp" data-anim style="--d:3">
+            <div class="rl hd"></div>
+            <div class="hd"><div class="lab"><span class="th">ระบบเดิม</span></div><div class="h3">Laptop / Talon-2</div></div>
+            <div class="hd tab"><div class="lab"><span class="th">ระบบทางเลือกเสริม</span></div><div class="h3">Tablet / <em>ViewPoint 2</em></div></div>
+
+            <div class="rl"><span class="th">ชุดอุปกรณ์</span></div>
+            <div>Laptop (Windows) + Talon-2</div>
+            <div class="tab">Android Tablet + ViewPoint 2 + Cudy UE10C</div>
+
+            <div class="rl"><span class="th">จุดเด่นหลัก</span></div>
+            <div>ประมวลผลแรง ความจุสูง ชาร์จไฟแยกจากพอร์ต LAN ได้ รองรับงานต่อเนื่องยาวนาน</div>
+            <div class="tab">น้ำหนักเบา ดูภาพ 3D Depth Slices และออกรายงาน PDF ที่หน้างานได้ทันที</div>
+
+            <div class="rl"><span class="th">เหมาะกับงาน</span></div>
+            <div>พื้นที่กว้าง งานต่อเนื่องทั้งวัน หรือชุดติดรถยนต์ 18 ช่อง</div>
+            <div class="tab">รถเข็น Pushcart 8 ช่อง พื้นที่จำกัด ย้ายจุดบ่อย หรือรอบสำรวจ 1–2 ชม.</div>
+
+            <div class="rl"><span class="th">ประมวลผลต่อยอด</span></div>
+            <div>วิเคราะห์ 3 มิติใน Condor / Geolitix</div>
+            <div class="tab">ส่งออก DXF, KMZ, SHP, GeoTIFF แล้วเปิดใน Geolitix / Condor ได้เช่นกัน</div>
+        </div>
+    </div>
+    <div class="foot"><span>Raptor-45 × Android Tablet</span><span>Infra Plus · SIT</span></div>
+</div>
+</section>
+
+<!-- ===========================================================
+     12 · LIMITATION & RECOMMENDATION
+     =========================================================== -->
+<section class="slide dark" aria-label="ข้อจำกัดและข้อเสนอแนะ">
+<div class="frame">
+    <div class="chrome"><span><span class="sec">CH.05</span> · <span class="th">ข้อจำกัดและข้อเสนอแนะ</span></span><span class="count"></span></div>
+    <div class="body">
+        <div class="kicker" data-anim>Power · USB-C PD</div>
+        <h2 class="h2" data-anim style="--d:1">ข้อจำกัดที่พบ: <em class="t">พลังงานของแท็บเล็ต</em></h2>
+        <div class="lim">
+            <div data-anim style="--d:2">
+                <span class="num big">1–2 <span style="font-size:.5em">ชม.</span></span>
+                <p class="lead" style="margin-top:12px">รอบสำรวจที่เหมาะกับชุดปัจจุบัน<br>(ระยะสั้นถึงปานกลาง)</p>
+                <p class="txt">Cudy UE10C <b>ไม่มีพอร์ตชาร์จ USB-C Power Delivery (PD)</b> จึงชาร์จแท็บเล็ตพร้อมกับต่อสาย LAN ไม่ได้</p>
+            </div>
+            <div class="rec" data-anim style="--d:3">
+                <div class="h3">ข้อเสนอแนะ: งานสำรวจต่อเนื่องทั้งวัน</div>
+                <div class="pd">
+                    <div class="node"><div class="h3">พาวเวอร์แบงก์</div><p class="cap">จ่ายไฟ PD</p></div>
+                    <div class="conn"><div class="line"><i></i></div></div>
+                    <div class="node key"><div class="h3">USB-C Hub</div><p class="cap">Gigabit LAN + PD 60–100W</p></div>
+                    <div class="conn"><div class="line"><i style="animation-delay:-1.2s"></i></div></div>
+                    <div class="node"><div class="h3">แท็บเล็ต</div><p class="cap">รับข้อมูล + ชาร์จพร้อมกัน</p></div>
+                </div>
+                <ul class="dash">
+                    <li>จัดหา USB-C Hub ที่รองรับทั้ง Gigabit LAN และ PD 60W–100W ใช้คู่พาวเวอร์แบงก์</li>
+                    <li>ตัวอย่างรุ่น: TP-Link UH6120C หรือ UGREEN Revodok</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="foot"><span>Raptor-45 × Android Tablet</span><span>Infra Plus · SIT</span></div>
+</div>
+</section>
+
+<!-- ===========================================================
+     13 · SUMMARY (chromeless)
+     =========================================================== -->
+<section class="slide dark final" aria-label="สรุป">
+<div class="sum">
+    <div class="kicker" data-anim><span class="th">สรุปผลการทดสอบ</span></div>
+    <h1 class="h1" data-anim style="--d:1">แท็บเล็ต Android ใช้งานกับ Raptor-45 <em class="t">ได้จริง</em> เป็นทางเลือกเสริมที่พร้อมใช้</h1>
+    <div class="dash" data-anim="dash">
+    <div class="take">
+        <div data-anim style="--d:2"><span class="num">01</span><div class="h3">ใช้งานได้เสถียร</div><p class="cap">Raptor-45 Pushcart 8 ช่อง + CHCNAV iBase + ViewPoint 2 ทำงานร่วมกันได้จริง</p></div>
+        <div data-anim style="--d:3"><span class="num">02</span><div class="h3">Gigabit จำเป็น</div><p class="cap">พีค ~105 Mbps เกิน Fast Ethernet · Gigabit รองรับได้ ~9–10 เท่า</p></div>
+        <div data-anim style="--d:4"><span class="num">03</span><div class="h3">ใช้ Cudy UE10C</div><p class="cap">Plug &amp; Play บน Android 4.2+ มีไฟ LED เช็กสัญญาณหน้างาน</p></div>
+        <div data-anim style="--d:5"><span class="num">04</span><div class="h3">มีค่าตั้งมาตรฐาน</div><p class="cap">Static IP 10.10.255.252 · Samples 512 · Pole height 1.8 m</p></div>
+    </div>
+    <div class="next" data-anim style="--d:6">
+        <p class="txt"><span class="lab" style="color:var(--gold);margin-right:18px">Next</span>ทดสอบ USB-C Hub (Gigabit LAN + PD) สำหรับงานสำรวจต่อเนื่องทั้งวัน</p>
+        <span class="lab">Infra Plus · <span class="th">ฝ่าย SIT</span> · <span class="count"></span></span>
+    </div>
+    </div>
+</div>
+</section>
+
+<!-- ===========================================================
+     14 · HYPOTHESIS CHECK
+     =========================================================== -->
+<section class="slide dark" aria-label="ยืนยันสมมติฐาน">
+<div class="frame">
+    <div class="chrome"><span><span class="sec">CH.05</span> · <span class="th">ยืนยันสมมติฐาน</span></span><span class="count"></span></div>
+    <div class="body">
+        <div class="kicker" data-anim>Hypothesis check</div>
+        <h2 class="h2" data-anim style="--d:1">ยืนยันสมมติฐาน: <em class="t">3 จาก 4 ข้อ</em> ผ่านการทดสอบ</h2>
+        <div class="hyp">
+            <div class="row hd" data-anim style="--d:2">
+                <div>#</div><div><span class="th">สมมติฐาน</span></div><div><span class="th">หลักฐานจากการทดสอบ</span></div><div><span class="th">ผล</span></div>
+            </div>
+            <div class="row" data-anim style="--d:2">
+                <div class="id">H1</div>
+                <div class="claim">แท็บเล็ต Android + ViewPoint 2 ใช้งานกับ Raptor-45 Pushcart 8 ช่องได้จริง</div>
+                <div class="ev">ภาพ B-Scan ไหลต่อเนื่อง เช็กครบ 8 Channel และพิกัดขึ้น RTK Fix<span class="ref">บทที่ 4.1 · 5.1</span></div>
+                <div><span class="verdict ok"><i>✓</i>ยืนยัน</span></div>
+            </div>
+            <div class="row" data-anim style="--d:3">
+                <div class="id">H2</div>
+                <div class="claim">สาย Fast Ethernet 100 Mbps ไม่พอ ต้องใช้ Gigabit</div>
+                <div class="ev">พีคเรดาร์ ~105 Mbps เกิน Fast Ethernet ~90 Mbps · Gigabit ~940 Mbps (จากการคำนวณ)<span class="ref">บทที่ 2.2</span></div>
+                <div><span class="verdict ok"><i>✓</i>ยืนยัน</span></div>
+            </div>
+            <div class="row" data-anim style="--d:4">
+                <div class="id">H3</div>
+                <div class="claim">แยกช่องทาง: เรดาร์ผ่าน LAN พิกัดผ่าน Bluetooth ทำงานพร้อมกันได้</div>
+                <div class="ev">ViewPoint 2 รวมภาพเรดาร์ 8 ช่องกับพิกัด RTK สดที่หน้างาน<span class="ref">บทที่ 2.1 · 5.1</span></div>
+                <div><span class="verdict ok"><i>✓</i>ยืนยัน</span></div>
+            </div>
+            <div class="row pending" data-anim style="--d:5">
+                <div class="id">H4</div>
+                <div class="claim">แท็บเล็ตใช้สำรวจต่อเนื่องได้ทั้งวัน</div>
+                <div class="ev">Cudy UE10C ไม่มี PD ชาร์จพร้อมต่อ LAN ไม่ได้ เหมาะกับรอบ 1–2 ชม.<span class="ref">บทที่ 5.2</span></div>
+                <div><span class="verdict open"><i>…</i>ยังไม่ยืนยัน</span></div>
+            </div>
+        </div>
+        <div class="hyp-score" data-anim style="--d:6">
+            <span class="num">3/4</span>
+            <p class="txt">H4 รอทดสอบ USB-C Hub ที่รองรับ Gigabit LAN + PD 60–100W</p>
+        </div>
+    </div>
+    <div class="foot"><span>Raptor-45 × Android Tablet</span><span>Infra Plus · SIT</span></div>
+</div>
+</section>
+
+</main>
+</div>
+
+<script>
+/* ===========================================================
+   ENERGY FIBRES — WebGL2 gold light-fibre background
+   Story time τ is driven by the current slide (not by scroll):
+   each slide has a resting τ and the engine glides to it, so
+   moving forward plays the story and moving back reverses it.
+   Beats: hero fan + particle wall → push-in → line & node →
+   brush → second wall → beam → twist → hourglass → collapse →
+   tube fly-past → radial iris (behind the summary card).
+   Everything is additive light in linear space, bloomed at
+   ¼ and ⅛ resolution and tone-mapped with 1 − exp(−c·0.95).
+   =========================================================== */
+const Fibres = (() => {
+    const canvas = document.getElementById('fibres');
+    const gl = canvas && canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false });
+    if (!gl) { if (canvas) canvas.style.display = 'none'; return { setSlide() {} }; }
+
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const hasFloat = !!gl.getExtension('EXT_color_buffer_float');
+    const MAXPT = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1];
+
+    /* ---- resting story time + fibre brightness for each slide ---- */
+    const SLIDE_TAU = [3.2, 4.6, 5.9, 8.6, 9.9, 11.2, 12.9, 13.45, 14.6, 16.2, 16.65, 17.1, 19.6, 22.6, 22.6];
+    const SLIDE_DIM = [1.0, 0.62, 0.58, 0.6, 0.5, 0.45, 0.6, 0.64, 0.5, 0.62, 0.45, 0.56, 0.72, 1.0, 0.28];
+
+    /* ---- monotone cubic keyframe track (Fritsch–Carlson), flat ends ---- */
+    function K(keys) {
+        const n = keys.length, x = keys.map(k => k[0]), y = keys.map(k => k[1]);
+        const d = [], m = new Array(n).fill(0);
+        for (let i = 0; i < n - 1; i++) d.push((y[i + 1] - y[i]) / (x[i + 1] - x[i]));
+        for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+        for (let i = 0; i < n - 1; i++) {
+            if (d[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+            const a = m[i] / d[i], b = m[i + 1] / d[i], h = a * a + b * b;
+            if (h > 9) { const s = 3 / Math.sqrt(h); m[i] = s * a * d[i]; m[i + 1] = s * b * d[i]; }
+        }
+        return t => {
+            if (t <= x[0]) return y[0];
+            if (t >= x[n - 1]) return y[n - 1];
+            let i = 0; while (t > x[i + 1]) i++;
+            const h = x[i + 1] - x[i], s = (t - x[i]) / h, s2 = s * s, s3 = s2 * s;
+            return (2 * s3 - 3 * s2 + 1) * y[i] + (s3 - 2 * s2 + s) * h * m[i] + (-2 * s3 + 3 * s2) * y[i + 1] + (s3 - s2) * h * m[i + 1];
+        };
+    }
+
+    /* ---- intro (seconds since load) ---- */
+    const iGrow = K([[0.2, 0], [0.4, 0.26], [0.6, 0.43], [1.0, 0.72], [1.5, 0.9], [2.1, 1]]);
+    const iDens = K([[0.3, 0.3], [2.0, 1]]);
+    const iSettle = K([[1.9, 0], [3.0, 1]]);
+    const iBokeh = K([[0.9, 0], [1.8, 1]]);
+    /* ---- hero fan + first wall ---- */
+    const hDolly = K([[3.2, 0], [3.6, 0.5], [4.0, 2.4], [4.4, 3.2], [5.4, 3.5]]);
+    const hYaw = K([[3.2, 0], [4.4, 0.18]]);
+    const hDrop = K([[3.2, 0], [4.4, 0.25]]);
+    const hWave = K([[3.2, 0.012], [4.4, 0.23]]);
+    const hCurl = K([[3.2, 0], [4.4, 0.35]]);
+    const hWall = K([[3.2, 0.47], [3.6, 0.48], [4.6, 0.53], [7.0, 0.55]]);
+    const hBeads = K([[3.0, 0.4], [3.4, 1], [7.2, 1], [8.2, 0]]);
+    const hSpread = K([[7.0, 1], [8.4, 0.38]]);
+    const hDens = K([[7.0, 1], [8.4, 0.3]]);
+    const hAlpha = K([[7.0, 1], [8.4, 0.75], [9.2, 0.75], [11.6, 0]]);
+    const hCalm = K([[7.0, 1], [8.4, 0.5]]);
+    const hShift = K([[9.2, 0], [11.6, 0.3]]);
+    const bokehOut = K([[3.3, 1], [4.6, 0]]);
+    /* ---- the line, the node and the brush (+ second wall W2) ---- */
+    const lStem = K([[4.15, 0], [4.6, 1]]);
+    const lNode = K([[4.15, 0], [4.45, 1], [7.0, 1], [8.2, 0.4], [9.2, 0]]);
+    const bReveal = K([[4.6, 0], [4.7, 0.2], [4.85, 0.38], [5.0, 0.52], [5.2, 0.68], [5.5, 0.86], [5.9, 1]]);
+    const bWidth = K([[4.6, 2.8], [7.0, 2.8], [8.2, 1.9]]);
+    const bSoft = K([[7.0, 2.8], [8.0, 0]]);
+    const bDroop = K([[4.6, 2.2], [7.0, 2.0], [7.6, 0.9], [8.2, 0.2], [9.2, 0.1]]);
+    const bSpread = K([[4.6, 1.0], [7.0, 1.1], [8.2, 1.8], [9.2, 2.2]]);
+    const bNodeX = K([[7.0, 0.605], [9.2, 1.08]]);
+    const bNodeY = K([[7.0, 0.5], [9.2, 0.18]]);
+    const bAlpha = K([[11.2, 1], [12.4, 0]]);
+    const w2X = K([[8.5, 0.38], [9.05, 0.45], [9.1, 0.49], [9.25, 0.52], [9.8, 0.58], [10.5, 0.62], [11.5, 0.7]]);
+    const w2Keep = K([[8.5, 1], [9.05, 0.04]]);
+    const w2Soft = K([[8.5, 0.08], [9.05, 0.015]]);
+    const w2Beads = K([[8.55, 0], [9.0, 1], [10.4, 1], [11.2, 0]]);
+    /* ---- beam → twist → hourglass → collapse → tube ---- */
+    const uA = K([[9.0, 0], [9.15, 1], [18.2, 1], [18.6, 0]]);
+    const uAX = K([[9.0, 0.52], [9.8, 0.58], [10.5, 0.62], [11.5, 0.66], [13.0, 0.5]]);
+    const uRev = K([[9.0, 0], [9.3, 0.2], [9.6, 0.45], [10.0, 0.8], [10.4, 1]]);
+    const uRad = K([[9.0, 0.04], [10.4, 0.4], [11.8, 0.09], [13.0, 0.3], [13.4, 0.62], [14.0, 0.8], [14.5, 1.05], [15.7, 1.05], [16.4, 0.03]]);
+    const uRoll = K([[9.0, 0], [12.0, -0.35], [12.4, -0.52], [12.8, -0.7], [13.1, -1.15], [13.4, -1.8], [13.7, -2.62], [14.0, -3.1], [14.5, -Math.PI]]);
+    const uHour = K([[13.4, 0], [14.2, 1]]);
+    const uTwist = K([[13.4, 0.6], [14.5, 2.75]]);
+    const uSnap = K([[13.6, 0], [14.3, 1]]);
+    const uWid = K([[12.0, 1.9], [13.4, 3.6]]);
+    const uDofOff = K([[12.9, 0], [13.2, 9], [13.5, 9], [13.9, 0]]);
+    const uTube = K([[16.0, 0], [16.6, 1]]);
+    const uTubeR = K([[16.0, 0.045], [18.0, 0.05]]);
+    const uScale = K([[16.0, 0.7], [16.4, 0.82], [16.8, 0.98], [17.2, 1.08], [17.6, 1.22], [18.0, 1.5], [18.4, 1.9]]);
+    const uPush = K([[16.0, 0], [16.6, 0.6], [17.0, 0.9], [17.5, 1.4], [18.0, 3.0], [18.4, 4.4]]);
+    const uDrift = K([[16.0, 0], [18.4, 0.7]]);
+    const uTilt = K([[16.0, 0], [18.4, 0.9]]);
+    /* ---- iris ---- */
+    const rA = K([[18.55, 0], [18.8, 1]]);
+    const rIn = K([[18.6, 0.03], [18.8, 0.04], [19.2, 0.09], [19.6, 0.16], [20.2, 0.32]]);
+    const rOut = K([[18.6, 0.05], [18.8, 0.09], [19.2, 0.19], [19.6, 0.45], [20.2, 0.95]]);
+    const rTilt = K([[18.6, 0.8], [20.2, 0.5]]);
+    const rY = K([[18.6, 0.5], [20.2, 0.46]]);
+
+    /* Tube path (screen coords): enters low left, loops up, curls down, exits right */
+    const PATH = [[-0.15, 0.86], [0.05, 0.8], [0.2, 0.7], [0.32, 0.56], [0.38, 0.4], [0.36, 0.25], [0.28, 0.18], [0.2, 0.24],
+                  [0.2, 0.38], [0.3, 0.5], [0.45, 0.56], [0.58, 0.52], [0.68, 0.42], [0.78, 0.38], [0.92, 0.45], [1.15, 0.55]];
+
+    /* ================= GLSL ================= */
+    const HEAD = `#version 300 es
+precision highp float;
+precision highp int;
+layout(location=0) in vec4 aA;
+layout(location=1) in vec4 aB;
+uniform vec2 uRes; uniform float uDpr, uTime, uHW, uHH;
+const float CAMZ = 6.0, TANH = 0.2679491924;
+const vec3 HI = vec3(0.938, 0.814, 0.591), GOLD = vec3(0.820, 0.549, 0.154), DEEP = vec3(0.419, 0.186, 0.045);
+vec3 proj(vec3 p) { float w = max(CAMZ - p.z, 0.05); return vec3(p.x / (w * TANH * uHW / uHH), p.y / (w * TANH), CAMZ - p.z); }
+vec3 rotY(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); }
+vec3 rotX(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z); }
+`;
+    /* ribbon emitter shared by every strand program */
+    const RIBBON = `
+out vec2 vQ; out vec3 vCol; out float vA; out float vSx; out float vCore; out float vWall;
+void emitRibbon(vec3 P, vec3 T, float u, float wBase, float focus, float dof, vec3 col, float a) {
+    float side = (gl_VertexID % 2 == 0) ? 1.0 : -1.0;
+    vec3 n0 = proj(P), n1 = proj(P + T * 0.02);
+    vec2 s0 = n0.xy * uRes * 0.5, s1 = n1.xy * uRes * 0.5;
+    vec2 d = s1 - s0; float L = length(d);
+    vec2 nrm = L > 1e-4 ? vec2(-d.y, d.x) / L : vec2(0.0, 1.0);
+    float w = n0.z;
+    float wpx = wBase * uDpr * (6.0 / max(w, 0.3));
+    float blur = abs(w - focus) * dof * uDpr;
+    float aa = 0.8 * uDpr;
+    float tot = wpx + blur + aa;
+    gl_Position = vec4((s0 + nrm * side * tot) / (uRes * 0.5), 0.0, 1.0);
+    vQ = vec2(side, u);
+    vCore = wpx / tot;
+    vA = a * (wpx + aa) / tot * smoothstep(0.25, 1.0, w);
+    vCol = col; vSx = n0.x * 0.5 + 0.5; vWall = 0.0;
+}
+`;
+    /* fan / brush centre-line: heading integrated over arc length */
+    const FAN = `
+uniform vec3 uOrigin; uniform float uYaw;
+uniform float uLen, uSpread, uGrow, uDensity, uWave, uCurl, uDroop, uS0, uAz, uBrush, uNear, uLayered;
+uniform float uStem, uStemGrow, uReveal;
+float tgt, L, wa, wf, wph, spd;
+void setup() {
+    float a = aA.x;
+    if (uBrush > 0.5) {
+        float sd = a < 0.5 ? -1.0 : 1.0;
+        tgt = sd * (0.06 + pow(fract(a * 2.0), 0.85) * 0.94) * uSpread * 0.5;
+    } else {
+        float c = a * 2.0 - 1.0;
+        c = sign(c) * pow(abs(c), 0.7);
+        if (aB.w < 0.55 * uLayered) c = mix(c, floor(c * 3.0 + 0.5) / 3.0 + (aA.w - 0.5) * 0.05, 0.8);
+        tgt = c * uSpread * 0.5;
+    }
+    L = uLen * (0.7 + 0.45 * aA.z);
+    wf = 1.6 + 2.0 * aB.y; wa = (0.06 + 0.14 * aA.w) * uWave; wph = aB.z * 6.2832; spd = 0.5 + aB.x;
+}
+float heading(float s) {
+    float x = s / uS0;
+    float h = tgt * mix(1.0 - exp(-x), 1.0 - exp(-x * x), aB.y);
+    h += tgt * (0.12 + aA.w * (1.0 - aB.z) * 0.55 * uCurl) * (s / L);
+    h += wa * sin(s * wf + wph - uTime * spd * 1.4) * smoothstep(0.0, 0.35 * L, s);
+    h -= uDroop * pow(s / L, 1.5);
+    return max(h, -1.62);
+}
+vec3 fanLocal(float s, out vec3 T) {
+    vec2 p = vec2(0.0); float ds = s / 20.0;
+    for (int i = 0; i < 20; i++) { float h = heading((float(i) + 0.5) * ds); p += vec2(cos(h), sin(h)) * ds; }
+    float h = heading(s);
+    float az = (aA.y - 0.5) * 1.4 * uAz;
+    T = vec3(-cos(h) * cos(az), sin(h), cos(h) * sin(az));
+    return vec3(-p.x * cos(az), p.y, p.x * sin(az));
+}
+float totalLen() {
+    float g = clamp(uGrow * (1.0 + 0.25 * (aB.x - 0.5)), 0.0, 1.0);
+    return uBrush > 0.5 ? uStem * uStemGrow + L * uReveal : L * g;
+}
+vec3 pathAt(float u, out vec3 T, out float stem) {
+    float s = u * totalLen(); stem = 0.0;
+    vec3 P;
+    if (uBrush > 0.5 && s <= uStem) { P = vec3(uStem - s, 0.0, 0.0); T = vec3(-1.0, 0.0, 0.0); stem = 1.0; }
+    else P = fanLocal(max(s - (uBrush > 0.5 ? uStem : 0.0), 0.0), T);
+    if (uNear > 0.5 && aB.w > 0.965) P.z += 3.3;
+    T = rotY(T, uYaw);
+    return rotY(P, uYaw) + uOrigin;
+}
+float densMask() { float r = fract(aA.x * 7.13 + aB.w * 3.71 + aA.z * 1.7); return 1.0 - smoothstep(uDensity - 0.04, uDensity, r); }
+float ragged() { return (fract(aA.x * 91.7 + aB.y * 17.3) - 0.5) * 0.035; }
+`;
+    const VS_FAN = HEAD + RIBBON + FAN + `
+uniform float uWidth, uFocus, uDof, uAlpha;
+void main() {
+    setup();
+    float u = float(gl_VertexID / 2) / 96.0;
+    vec3 T; float stem;
+    vec3 P = pathAt(u, T, stem);
+    float outer = clamp(abs(tgt) / (uSpread * 0.5 + 1e-3), 0.0, 1.0);
+    vec3 col = mix(GOLD, DEEP, smoothstep(0.55, 1.0, outer) * 0.85);
+    col = mix(col, DEEP, smoothstep(0.5, 1.0, u) * 0.6);
+    col *= 1.0 + (1.0 - smoothstep(0.0, 0.12, u)) * 0.6;
+    float a = uAlpha * (0.55 + 0.7 * aB.x) * densMask();
+    a *= 1.0 - smoothstep(0.94, 1.0, u);
+    if (stem > 0.5) { a *= 0.045; col = mix(col, HI, 0.5); }
+    emitRibbon(P, T, u, uWidth * (0.55 + 0.9 * fract(aA.x * 13.7 + aA.y * 5.1)), uFocus, uDof, col, a);
+    vWall = ragged();
+}`;
+    const FS_STRAND = `#version 300 es
+precision highp float;
+in vec2 vQ; in vec3 vCol; in float vA; in float vSx; in float vCore; in float vWall;
+uniform float uWallX, uWallKeep, uWallSoft;
+const vec3 HI = vec3(0.938, 0.814, 0.591);
+out vec4 o;
+void main() {
+    float x = vQ.x;
+    float body = exp(-x * x * 2.4);
+    float core = exp(-x * x * 14.0) * vCore;
+    float f = smoothstep(uWallX + vWall - uWallSoft, uWallX + vWall + uWallSoft, vSx);
+    float a = vA * mix(uWallKeep, 1.0, f);
+    o = vec4((vCol * body + HI * core * 0.8) * a, 1.0);
+}`;
+    /* particle wall: beads sit exactly where each strand crosses the wall */
+    const VS_BEAD = HEAD + FAN + `
+uniform float uWallX, uBeads, uMaxPt, uPtScale;
+out vec3 vCol; out float vA; out float vKind;
+void main() {
+    setup();
+    float r1 = fract(aA.y * 31.1 + aB.x * 7.7), r2 = fract(aA.z * 17.3 + aB.y * 3.9), r3 = fract(aA.w * 11.9 + aB.z * 5.3);
+    float wallT = uWallX + ragged() - 0.008;
+    vec3 T; float st; float uh = -1.0, prev = 2.0, pu = 0.0;
+    for (int k = 0; k <= 28; k++) {
+        float uu = float(k) / 28.0;
+        float sx = proj(pathAt(uu, T, st)).x * 0.5 + 0.5;
+        if (k > 0 && prev >= wallT && sx < wallT) { uh = mix(pu, uu, (prev - wallT) / max(prev - sx, 1e-4)); break; }
+        prev = sx; pu = uu;
+    }
+    bool wallBead = r1 < 0.62;
+    float a = uBeads * densMask();
+    float u;
+    if (wallBead) { u = max(uh, 0.0); if (uh < 0.0) a = 0.0; }
+    else {
+        u = 0.08 + 0.8 * r2; if (uh >= 0.0) u = min(u, uh);
+        a *= max(0.0, 0.45 + 0.55 * sin(uTime * (2.0 + 3.0 * r3) + r2 * 20.0));
+    }
+    vec3 P = pathAt(u, T, st);
+    if (st > 0.5) a = 0.0;
+    vec3 n = proj(P);
+    bool big = wallBead && r3 < 0.07;
+    float px = min((3.0 + r2 * r2 * 10.0) * (6.0 / max(n.z, 0.3)), 13.0);
+    if (big) { px = min(px * 7.0, 110.0); a *= 0.16; }
+    gl_PointSize = min(px * uDpr * uPtScale, uMaxPt);
+    gl_Position = vec4(n.x + (r2 - 0.5) * 0.006, n.y, 0.0, 1.0);
+    vA = a * (0.7 + 1.2 * fract(aB.w * 13.1 + aA.x * 3.3)) * smoothstep(0.3, 1.0, n.z);
+    vCol = mix(HI, GOLD, 0.35);
+    vKind = big ? 1.0 : 0.0;
+}`;
+    /* bokeh discs (instanced) and single glow sprites */
+    const VS_SPRITE = HEAD + `
+uniform float uKind, uSize, uGlowA, uBokeh, uPar, uMaxPt; uniform vec2 uPos; uniform vec3 uGlowCol;
+out vec3 vCol; out float vA; out float vKind;
+void main() {
+    if (uKind < 0.5) {
+        float sx = fract(aA.x - uTime * 0.008 * (0.4 + aB.x));
+        float sy = 0.08 + aA.y * 0.84 + 0.025 * sin(uTime * 0.35 + aB.z * 6.28) - uPar * (0.04 + 0.12 * aA.z);
+        gl_PointSize = min((10.0 + aA.z * aA.z * 150.0) * uDpr, uMaxPt);
+        gl_Position = vec4(sx * 2.0 - 1.0, 1.0 - sy * 2.0, 0.0, 1.0);
+        vCol = mix(GOLD, DEEP, aB.y * 0.7); vA = 0.42 * 0.35 * uBokeh * (0.35 + 0.65 * aB.x); vKind = 1.0;
+    } else {
+        gl_PointSize = min(uSize * uDpr, uMaxPt);
+        gl_Position = vec4(uPos, 0.0, 1.0);
+        vCol = uGlowCol; vA = uGlowA; vKind = 2.0;
+    }
+}`;
+    const FS_POINT = `#version 300 es
+precision highp float;
+in vec3 vCol; in float vA; in float vKind; out vec4 o;
+void main() {
+    vec2 q = gl_PointCoord * 2.0 - 1.0; float d2 = dot(q, q);
+    if (d2 > 1.0) discard;
+    float g;
+    if (vKind < 0.5) g = exp(-d2 * 4.0) + exp(-d2 * 22.0) * 0.8;
+    else if (vKind < 1.5) g = 1.0 - smoothstep(0.45, 1.0, sqrt(d2));
+    else g = exp(-d2 * 3.2) * 0.7 + exp(-d2 * 14.0) * 1.0 + exp(-d2 * 60.0) * 1.6;
+    o = vec4(vCol * g * vA, 1.0);
+}`;
+    /* beam / horn → hourglass → tube (one bundle that morphs) */
+    const VS_BUNDLE = HEAD + RIBBON + `
+uniform vec3 uAnchor, uCenter; uniform float uBLen, uReveal, uR, uR0, uRoll, uHour, uTwist, uSnap, uHH2, uHTilt;
+uniform float uTube, uTubeR, uScale, uPushZ, uTilt, uDrift;
+uniform vec3 uPath[16];
+uniform float uWidth, uFocus, uDof, uAlpha;
+float ph, rf;
+vec3 catmull(float t) {
+    float f = clamp(t, 0.0, 1.0) * 15.0; int i = int(min(floor(f), 14.0)); float s = f - float(i);
+    vec3 p0 = uPath[max(i - 1, 0)], p1 = uPath[i], p2 = uPath[i + 1], p3 = uPath[min(i + 2, 15)];
+    return 0.5 * (2.0 * p1 + (-p0 + p2) * s + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * s * s + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * s * s * s);
+}
+vec3 bundleP(float u, out float rim) {
+    vec2 D = vec2(-cos(uRoll), -sin(uRoll)), N = vec2(-D.y, D.x);
+    float len = uBLen * uReveal;
+    float r = mix(uR0, uR, pow(u, 1.4)) * rf;
+    float wob = 0.03 * sin(u * 7.0 + aB.z * 6.28 - uTime * (0.6 + aB.x)) * (1.0 - uHour);
+    vec3 horn = uAnchor + vec3(D * (u * len) + N * (cos(ph) * r + wob), sin(ph) * r);
+    vec3 ax = vec3(D, 0.0), b1 = vec3(N, 0.0), b2 = vec3(0.0, 0.0, 1.0);
+    float R = uR * mix(rf, 1.0, uSnap);
+    vec3 ra = -ax * uHH2 + (b1 * cos(ph) + b2 * sin(ph)) * R;
+    vec3 rb = ax * uHH2 + (b1 * cos(ph + uTwist) + b2 * sin(ph + uTwist)) * R;
+    vec3 P = mix(horn, uCenter + rotX(mix(ra, rb, u), uHTilt), uHour);
+    rim = 1.0;
+    if (uTube > 0.0) {
+        vec3 c = catmull(u), t = normalize(catmull(u + 0.004) - catmull(u - 0.004) + 1e-5);
+        vec3 n = normalize(cross(t, vec3(0.0, 0.0, 1.0)) + 1e-5), b = cross(t, n);
+        float pb = ph + u * 28.0 + uTime * 0.25;
+        vec3 tube = c + (n * cos(pb) + b * sin(pb)) * uTubeR * (0.55 + 0.45 * aA.y);
+        tube.xy *= uScale; tube.z += uPushZ; tube.x -= uDrift; tube.y -= uDrift * 0.45;
+        tube = rotX(tube, uTilt);
+        float cb = cos(pb);
+        rim = mix(1.5, 0.12, cb * cb);
+        P = mix(P, tube, uTube);
+    }
+    return P;
+}
+void main() {
+    ph = mix(aA.x * 6.2832, (floor(aA.x * 72.0) + 0.5) / 72.0 * 6.2832, uSnap);
+    rf = 0.35 + 0.65 * sqrt(aA.y);
+    float u = float(gl_VertexID / 2) / 96.0;
+    float rim, r2;
+    vec3 P = bundleP(u, rim);
+    vec3 T = normalize(bundleP(min(u + 0.01, 1.0), r2) - bundleP(max(u - 0.01, 0.0), r2) + 1e-6);
+    vec3 col = mix(GOLD, HI, 0.2);
+    col = mix(col, DEEP, smoothstep(0.6, 1.0, u) * 0.6 * (1.0 - uHour) * (1.0 - uTube));
+    col = mix(col, DEEP, abs(u - 0.5) * 0.9 * uHour * (1.0 - uTube));
+    float a = uAlpha * (0.55 + 0.7 * aB.x) * mix(1.0, rim, uTube);
+    a *= 1.0 - smoothstep(0.94, 1.0, u) * (1.0 - uHour) * (1.0 - uTube);
+    a *= mix(1.0, smoothstep(0.0, 0.04, u) * (1.0 - smoothstep(0.96, 1.0, u)), uTube);
+    emitRibbon(P, T, u, uWidth * (0.55 + 0.9 * fract(aA.z * 7.7)), uFocus, uDof, col, a);
+}`;
+    /* radial iris: short fibres on a shallow cone facing the camera */
+    const VS_IRIS = HEAD + RIBBON + `
+uniform vec3 uC; uniform float uRin, uRout, uTiltI, uWidth, uFocus, uDof, uAlpha;
+vec3 irisP(float u) {
+    float ph = (float(gl_InstanceID) + aA.x * 0.7) / 720.0 * 6.2832;
+    float ro = uRout * (0.86 + 0.24 * aA.y);
+    float r = mix(uRin, ro, u);
+    return uC + rotX(vec3(cos(ph) * r, sin(ph) * r, -u * 0.3 * ro), uTiltI);
+}
+void main() {
+    float u = float(gl_VertexID / 2) / 96.0;
+    vec3 P = irisP(u);
+    vec3 T = normalize(irisP(min(u + 0.01, 1.0)) - irisP(max(u - 0.01, 0.0)) + 1e-6);
+    vec3 col = mix(HI, GOLD, smoothstep(0.0, 0.45, u));
+    col = mix(col, DEEP, smoothstep(0.55, 1.0, u) * 0.8);
+    float a = uAlpha * mix(1.1, 0.7, u) * (0.6 + 0.6 * aB.x) * (1.0 - smoothstep(0.93, 1.0, u));
+    emitRibbon(P, T, u, uWidth * (0.55 + 0.9 * fract(aA.z * 7.7)), uFocus, uDof, col, a);
+}`;
+    /* post: full-screen triangle, downsample, separable 9-tap blur, composite */
+    const VS_FULL = `#version 300 es
+out vec2 v;
+void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); v = p; gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
+    const FS_DOWN = `#version 300 es
+precision highp float;
+in vec2 v; uniform sampler2D uT; uniform vec2 uTx; out vec4 o;
+void main() {
+    o = vec4((texture(uT, v + uTx * vec2(-1, -1)).rgb + texture(uT, v + uTx * vec2(1, -1)).rgb +
+              texture(uT, v + uTx * vec2(-1, 1)).rgb + texture(uT, v + uTx * vec2(1, 1)).rgb) * 0.25, 1.0);
+}`;
+    const FS_BLUR = `#version 300 es
+precision highp float;
+in vec2 v; uniform sampler2D uT; uniform vec2 uDir; out vec4 o;
+void main() {
+    vec3 c = texture(uT, v).rgb * 0.2270270;
+    c += (texture(uT, v + uDir).rgb + texture(uT, v - uDir).rgb) * 0.1945946;
+    c += (texture(uT, v + 2.0 * uDir).rgb + texture(uT, v - 2.0 * uDir).rgb) * 0.1216216;
+    c += (texture(uT, v + 3.0 * uDir).rgb + texture(uT, v - 3.0 * uDir).rgb) * 0.0540541;
+    c += (texture(uT, v + 4.0 * uDir).rgb + texture(uT, v - 4.0 * uDir).rgb) * 0.0162162;
+    o = vec4(c, 1.0);
+}`;
+    const FS_COMP = `#version 300 es
+precision highp float;
+in vec2 v; uniform sampler2D uS, uB4, uB8; uniform float uDim; uniform vec3 uStage; out vec4 o;
+void main() {
+    vec3 c = texture(uS, v).rgb + texture(uB4, v).rgb * 0.26 + texture(uB8, v).rgb * 0.34;
+    vec3 col = uStage + (1.0 - exp(-c * uDim * 0.95));
+    o = vec4(sqrt(col), 1.0);
+}`;
+
+    /* ================= GL plumbing ================= */
+    function prog(vs, fs) {
+        const p = gl.createProgram();
+        [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].forEach(([t, src]) => {
+            const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
+            if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+            gl.attachShader(p, s);
+        });
+        gl.linkProgram(p);
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+        p.u = {};
+        return p;
+    }
+    let P;
+    try {
+        P = {
+            fan: prog(VS_FAN, FS_STRAND), bead: prog(VS_BEAD, FS_POINT), sprite: prog(VS_SPRITE, FS_POINT),
+            bundle: prog(VS_BUNDLE, FS_STRAND), iris: prog(VS_IRIS, FS_STRAND),
+            down: prog(VS_FULL, FS_DOWN), blur: prog(VS_FULL, FS_BLUR), comp: prog(VS_FULL, FS_COMP)
+        };
+    } catch (e) {
+        console.warn('Fibres disabled:', e.message);
+        canvas.style.display = 'none';
+        return { setSlide() {} };
+    }
+    let cur = null;
+    const use = p => { if (cur !== p) { gl.useProgram(p); cur = p; } };
+    const loc = n => (n in cur.u) ? cur.u[n] : (cur.u[n] = gl.getUniformLocation(cur, n));
+    const set = obj => {
+        for (const n in obj) {
+            const v = obj[n], l = loc(n);
+            if (l === null) continue;
+            if (typeof v === 'number') gl.uniform1f(l, v);
+            else if (v.length === 2) gl.uniform2fv(l, v);
+            else if (v.length === 3) gl.uniform3fv(l, v);
+            else gl.uniform3fv(l, v);
+        }
+    };
+
+    /* deterministic seeds: two vec4 per strand */
+    let seed = 20251212;
+    const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    function vao(n) {
+        const data = new Float32Array(n * 8);
+        for (let i = 0; i < data.length; i++) data[i] = rnd();
+        const va = gl.createVertexArray(); gl.bindVertexArray(va);
+        const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.vertexAttribDivisor(0, 1);
+        gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16); gl.vertexAttribDivisor(1, 1);
+        gl.bindVertexArray(null);
+        return va;
+    }
+    const V = { hero: vao(300), brush: vao(460), bundle: vao(250), iris: vao(720), empty: gl.createVertexArray() };
+
+    function target(w, h) {
+        const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+        if (hasFloat) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+        else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, gl.LINEAR));
+        [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE));
+        const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+        return { t, f, w, h };
+    }
+    let RT = null, dpr = 1;
+    function resize() {
+        dpr = Math.min(devicePixelRatio || 1, 1.6);
+        const w = Math.max(2, Math.floor(innerWidth * dpr)), h = Math.max(2, Math.floor(innerHeight * dpr));
+        if (RT && RT.s.w === w && RT.s.h === h) return;
+        canvas.width = w; canvas.height = h;
+        if (RT) Object.values(RT).forEach(r => { gl.deleteTexture(r.t); gl.deleteFramebuffer(r.f); });
+        const w4 = Math.max(1, w >> 2), h4 = Math.max(1, h >> 2), w8 = Math.max(1, w >> 3), h8 = Math.max(1, h >> 3);
+        RT = { s: target(w, h), a4: target(w4, h4), b4: target(w4, h4), a8: target(w8, h8), b8: target(w8, h8) };
+    }
+    resize();
+    addEventListener('resize', resize);
+
+    function pass(p, dst, uniforms, src) {
+        use(p);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, dst ? dst.f : null);
+        gl.viewport(0, 0, dst ? dst.w : canvas.width, dst ? dst.h : canvas.height);
+        set(uniforms);
+        src.forEach((tex, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex); });
+        gl.bindVertexArray(V.empty);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    function blur2(a, b) {
+        for (let k = 0; k < 2; k++) {
+            pass(P.blur, b, { uDir: [1 / a.w, 0] }, [a.t]);
+            pass(P.blur, a, { uDir: [0, 1 / a.h] }, [b.t]);
+        }
+    }
+
+    /* ================= story → frame ================= */
+    const lin = c => c * c;
+    const STAGE = [lin(0x0e / 255), lin(0x09 / 255), lin(0x04 / 255)];
+    function render(tau, t, time, dim) {
+        const W = canvas.width, H = canvas.height, asp = W / H;
+        const HH = 6 * Math.tan(Math.PI / 12), HW = HH * asp;
+        const wx = sx => (sx - 0.5) * 2 * HW, wy = sy => (0.5 - sy) * 2 * HH;
+        const port = asp < 1;
+        const lm = port ? 1.5 : 1, sm = port ? 0.85 : 1, ps = port ? 0.7 : 1, oy = port ? 0.36 : 0.55;
+        const common = { uRes: [W, H], uDpr: dpr, uTime: time, uHW: HW, uHH: HH, uMaxPt: MAXPT, uPtScale: port ? 0.75 : 1 };
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, RT.s.f);
+        gl.viewport(0, 0, W, H);
+        gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+
+        /* hero fan + first particle wall */
+        const ha = hAlpha(tau);
+        if (ha > 0.002) {
+            const dolly = hDolly(tau), settle = iSettle(t);
+            const fan = Object.assign({}, common, {
+                uOrigin: [wx(1.0 + hShift(tau)), wy(oy + hDrop(tau)), dolly], uYaw: hYaw(tau),
+                uLen: 2.1 * HW * lm, uSpread: 2.05 * sm * hSpread(tau), uGrow: iGrow(t), uDensity: iDens(t) * hDens(tau),
+                uWave: (0.6 + hWave(tau) * 4) * hCalm(tau), uCurl: hCurl(tau), uDroop: 0.12, uS0: 0.9, uAz: 1,
+                uBrush: 0, uNear: 1, uLayered: 1, uStem: 0, uStemGrow: 0, uReveal: 0,
+                uWallX: hWall(tau), uWallKeep: 1 - 0.7 * settle, uWallSoft: 0.012
+            });
+            use(P.fan); set(fan); set({ uWidth: 1.7, uFocus: 6 - dolly * 0.9, uDof: 2.2, uAlpha: 0.3 * ha });
+            gl.bindVertexArray(V.hero); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 194, 300);
+            const beads = hBeads(tau) * settle;
+            if (beads > 0.002) { use(P.bead); set(fan); set({ uBeads: beads * ha }); gl.drawArraysInstanced(gl.POINTS, 0, 1, 300); }
+        }
+        /* bokeh */
+        const bk = iBokeh(t) * bokehOut(tau);
+        if (bk > 0.002) {
+            use(P.sprite); set(common); set({ uKind: 0, uBokeh: bk, uPar: (tau - 3.2) * 0.1 });
+            gl.bindVertexArray(V.hero); gl.drawArraysInstanced(gl.POINTS, 0, 1, 30);
+        }
+        /* the line, node and brush + second wall */
+        if (tau > 4.15 && bAlpha(tau) > 0.002) {
+            const nx = bNodeX(tau), ny = bNodeY(tau);
+            const node = [wx(nx), wy(ny), 0], stem = Math.max(0, wx(1.03) - node[0]);
+            const br = Object.assign({}, common, {
+                uOrigin: node, uYaw: 0, uLen: 1.3 * HW * lm, uSpread: bSpread(tau) * sm, uGrow: 1, uDensity: 1.05,
+                uWave: 1.0, uCurl: 0.25, uDroop: bDroop(tau), uS0: 0.35, uAz: 0.8, uBrush: 1, uNear: 0, uLayered: 0,
+                uStem: stem, uStemGrow: lStem(tau), uReveal: bReveal(tau),
+                uWallX: w2X(tau), uWallKeep: w2Keep(tau), uWallSoft: w2Soft(tau)
+            });
+            use(P.fan); set(br); set({ uWidth: bWidth(tau), uFocus: 6 + bSoft(tau), uDof: 1.6, uAlpha: 0.22 * bAlpha(tau) });
+            gl.bindVertexArray(V.brush); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 194, 460);
+            const b2 = w2Beads(tau);
+            if (b2 > 0.002) { use(P.bead); set(br); set({ uBeads: b2 }); gl.drawArraysInstanced(gl.POINTS, 0, 1, 300); }
+            const na = lNode(tau);
+            if (na > 0.002) {
+                use(P.sprite); set(common);
+                set({ uKind: 1, uPos: [nx * 2 - 1, 1 - ny * 2], uSize: 90, uGlowA: na * 0.9, uGlowCol: [0.938, 0.814, 0.591] });
+                gl.bindVertexArray(V.hero); gl.drawArraysInstanced(gl.POINTS, 0, 1, 1);
+            }
+        }
+        /* beam → hourglass → tube */
+        const ua = uA(tau);
+        if (ua > 0.002) {
+            const path = new Float32Array(48);
+            PATH.forEach(([sx, sy], i) => { path[i * 3] = wx(sx); path[i * 3 + 1] = wy(port ? 0.25 + sy * 0.5 : sy); path[i * 3 + 2] = 0; });
+            const hour = uHour(tau);
+            use(P.bundle); set(common);
+            set({
+                uAnchor: [wx(uAX(tau)), wy(port ? 0.32 : 0.84), 0],   /* deck: beam runs low, under the content */ uCenter: [0, wy(port ? 0.32 : 0.5), 0],
+                uBLen: (port ? 1.4 * HH : 1.0 * HW), uReveal: uRev(tau), uR: uRad(tau) * ps, uR0: 0.02, uRoll: uRoll(tau) * 0.5,
+                uHour: hour, uTwist: uTwist(tau), uSnap: uSnap(tau), uHH2: 0.8 * ps, uHTilt: 0.35,
+                uTube: uTube(tau), uTubeR: uTubeR(tau), uScale: uScale(tau) * ps, uPushZ: uPush(tau), uTilt: uTilt(tau), uDrift: uDrift(tau),
+                uWidth: uWid(tau) * (1 - 0.2 * hour), uFocus: 6 + uDofOff(tau), uDof: 1.4, uAlpha: (0.14 + 0.14 * hour) * ua,
+                uWallX: -1, uWallKeep: 1, uWallSoft: 0.01
+            });
+            gl.uniform3fv(loc('uPath'), path);
+            gl.bindVertexArray(V.bundle); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 194, 250);
+        }
+        /* iris */
+        const ia = rA(tau);
+        if (ia > 0.002) {
+            const cy = port ? 0.3 : rY(tau);
+            use(P.iris); set(common);
+            set({
+                uC: [0, wy(cy), 0], uRin: rIn(tau) * ps, uRout: rOut(tau) * ps, uTiltI: rTilt(tau),
+                uWidth: 1.3, uFocus: 6, uDof: 1, uAlpha: 0.2 * ia, uWallX: -1, uWallKeep: 1, uWallSoft: 0.01
+            });
+            gl.bindVertexArray(V.iris); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 194, 720);
+            use(P.sprite); set(common);
+            set({ uKind: 1, uPos: [0, 1 - cy * 2], uSize: 80 + rIn(tau) * 1100 * ps, uGlowA: ia * 2.4, uGlowCol: [0.938, 0.814, 0.591] });
+            gl.bindVertexArray(V.hero); gl.drawArraysInstanced(gl.POINTS, 0, 1, 1);
+        }
+
+        /* bloom ¼ and ⅛, then tone-map over the stage colour */
+        gl.disable(gl.BLEND);
+        pass(P.down, RT.a4, { uTx: [1 / W, 1 / H] }, [RT.s.t]);
+        blur2(RT.a4, RT.b4);
+        pass(P.down, RT.a8, { uTx: [1 / RT.a4.w, 1 / RT.a4.h] }, [RT.a4.t]);
+        blur2(RT.a8, RT.b8);
+        use(P.comp);
+        gl.uniform1i(loc('uS'), 0); gl.uniform1i(loc('uB4'), 1); gl.uniform1i(loc('uB8'), 2);
+        pass(P.comp, null, { uDim: dim, uStage: STAGE }, [RT.s.t, RT.a4.t, RT.a8.t]);
+    }
+
+    /* ================= loop ================= */
+    const startIdx = Math.max(0, (parseInt(location.hash.slice(1), 10) || 1) - 1);
+    let tauT = SLIDE_TAU[Math.min(startIdx, SLIDE_TAU.length - 1)], tauS = tauT;
+    let dimT = SLIDE_DIM[Math.min(startIdx, SLIDE_DIM.length - 1)], dimS = dimT;
+    const t0 = performance.now(); let last = t0;
+    function frame(now) {
+        const dt = Math.min(64, now - last); last = now;
+        const t = reduce ? 10 : (now - t0) / 1000;
+        if (reduce) { tauS = tauT; dimS = dimT; }
+        else {
+            tauS = tauT + (tauS - tauT) * Math.exp(-dt / 420);
+            dimS = dimT + (dimS - dimT) * Math.exp(-dt / 300);
+        }
+        render(tauS, t, reduce ? 0 : t, dimS);
+        requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    return {
+        setSlide(i) {
+            const k = Math.max(0, Math.min(i, SLIDE_TAU.length - 1));
+            tauT = SLIDE_TAU[k]; dimT = SLIDE_DIM[k];
+        }
+    };
+})();
+
+
+/* ===========================================================
+   SCRAMBLE-IN — eyebrows and headings resolve left → right,
+   one glyph every 28 ms; unresolved glyphs show random letters
+   (binary 1 / 0) at 45 % opacity. Layout never
+   shifts: the real glyph keeps its box, the stand-in overlays it.
+   The element's own HTML is put back when it finishes.
+   =========================================================== */
+const Scramble = (() => {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const seg = ('Segmenter' in Intl) ? new Intl.Segmenter('th', { granularity: 'grapheme' }) : null;
+    /* stand-in glyphs are binary digits: headings resolve out of 1s and 0s */
+    const BITS = '01';
+    const pick = () => BITS[Math.random() * 2 | 0];
+    const jobs = new Map();
+    let raf = 0, lastSwap = 0;
+    function finish(el) { const j = jobs.get(el); if (j) { el.innerHTML = j.html; jobs.delete(el); } }
+    function run(el, delay) {
+        if (reduce || document.body.classList.contains('editing')) return;
+        finish(el);
+        const html = el.innerHTML, spans = [];
+        (function walk(node) {
+            [...node.childNodes].forEach(ch => {
+                if (ch.nodeType === 3) {
+                    const frag = document.createDocumentFragment();
+                    const parts = seg ? [...seg.segment(ch.data)].map(x => x.segment) : [...ch.data];
+                    parts.forEach(p => {
+                        if (/^\s+$/.test(p)) { frag.appendChild(document.createTextNode(p)); return; }
+                        const sp = document.createElement('span');
+                        sp.className = 'sc u'; sp.textContent = p; sp.dataset.r = pick(p);
+                        frag.appendChild(sp); spans.push(sp);
+                    });
+                    ch.replaceWith(frag);
+                } else if (ch.nodeType === 1) walk(ch);
+            });
+        })(el);
+        jobs.set(el, { html, spans, t0: performance.now() + delay * 1000 });
+        if (!raf) raf = requestAnimationFrame(tick);
+    }
+    function tick(now) {
+        const swap = now - lastSwap > 55; if (swap) lastSwap = now;
+        jobs.forEach((j, el) => {
+            const done = Math.floor(Math.max(0, now - j.t0) / 28);
+            j.spans.forEach((sp, i) => {
+                if (i < done) sp.classList.remove('u');
+                else if (swap) sp.dataset.r = pick(sp.textContent);
+            });
+            if (done >= j.spans.length) finish(el);
+        });
+        raf = jobs.size ? requestAnimationFrame(tick) : 0;
+    }
+    return {
+        play(slide) {
+            slide.querySelectorAll('.kicker, .kick, .h1, .h2').forEach(el => {
+                const d = parseFloat(getComputedStyle(el).getPropertyValue('--d')) || 0;
+                run(el, 0.08 + d * 0.09);
+            });
+        },
+        finishAll() { [...jobs.keys()].forEach(finish); }
+    };
+})();
+
+/* ===========================================================
+   FIELD WORKFLOW — steps 1–6 inside one slide.
+   →/← (and wheel, swipe) move one step; past step 6 or before
+   step 1 the deck moves on. Clicking a step jumps to it.
+   =========================================================== */
+const Workflow = (() => {
+    const slide = document.querySelector('.slide[data-steps]');
+    if (!slide) return { step() { return false; }, enter() {} };
+    const items = [...slide.querySelectorAll('.wf-item')];
+    const shots = [...slide.querySelectorAll('.wf-shot')];
+    const bars = [...slide.querySelectorAll('.wf-bar i')];
+    const mag = slide.querySelector('.wf-mag'), tag = slide.querySelector('.wf-tag-t'), no = slide.querySelector('.wf-no');
+    const n = shots.length;
+    let cur = -1;
+
+    function go(i) {
+        i = Math.max(0, Math.min(n - 1, i));
+        if (i === cur) return;
+        const prev = cur; cur = i;
+        items.forEach((el, k) => { el.classList.toggle('on', k === i); el.classList.toggle('done', k < i); });
+        bars.forEach((el, k) => { el.classList.toggle('on', k === i); el.classList.toggle('done', k < i); });
+        no.textContent = String(i + 1).padStart(2, '0');
+        shots.forEach((el, k) => { el.classList.toggle('under', k === prev); el.classList.remove('on', 'go'); });
+        const s = shots[i];
+        s.classList.add('on', 'go');
+        void s.offsetWidth;                       // commit radius 0 before opening the circle
+        s.classList.remove('go');
+        /* magnifier: out, jump to the new point of interest, spin back in */
+        mag.classList.remove('in');
+        void mag.offsetWidth;
+        mag.style.left = s.style.getPropertyValue('--fx');
+        mag.style.top = s.style.getPropertyValue('--fy');
+        mag.classList.toggle('flip', parseFloat(s.style.getPropertyValue('--fx')) > 62);
+        tag.textContent = s.dataset.label;
+        mag.classList.add('in');
+    }
+
+    items.forEach((el, k) => {
+        el.addEventListener('click', () => go(k));
+        el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.stopPropagation(); go(k); } });
+    });
+
+    return {
+        /* returns true when the step change stayed inside this slide */
+        step(active, dir) {
+            if (active !== slide || document.body.classList.contains('editing')) return false;
+            const next = cur + dir;
+            if (next < 0 || next >= n) return false;
+            go(next); return true;
+        },
+        enter(active, fromEnd) {
+            if (active !== slide) return;
+            cur = -1;
+            go(fromEnd ? n - 1 : 0);
+        }
+    };
+})();
+
+/* ===========================================================
+   SLIDE PRESENTATION CONTROLLER
+   - Fixed 1920×1080 stage scaled to the window
+   - Keyboard (←/→, Space, PageUp/Down, Home/End), wheel, touch swipe
+   - #n in the URL opens slide n (e.g. presentation.html#6)
+   =========================================================== */
+class SlidePresentation {
+    constructor() {
+        this.slides = [...document.querySelectorAll('.slide')];
+        this.stage = document.getElementById('deckStage');
+        this.progress = document.getElementById('progress');
+        this.current = 0;
+        this.lock = false;
+        this.fillCounters();
+        this.setupStageScale();
+        this.setupKeyboardNav();
+        this.setupWheelNav();
+        this.setupTouchNav();
+        const fromHash = parseInt(location.hash.slice(1), 10);
+        this.showSlide(Number.isFinite(fromHash) ? fromHash - 1 : 0);
+    }
+
+    /* Write "NN / TT" into every .count element */
+    fillCounters() {
+        const total = String(this.slides.length).padStart(2, '0');
+        this.slides.forEach((s, i) => s.querySelectorAll('.count').forEach(c => {
+            c.textContent = `${String(i + 1).padStart(2, '0')} / ${total}`;
+        }));
+    }
+
+    setupStageScale() {
+        const scale = () => {
+            const f = Math.min(innerWidth / 1920, innerHeight / 1080);
+            this.stage.style.transform = `translate(${(innerWidth - 1920 * f) / 2}px, ${(innerHeight - 1080 * f) / 2}px) scale(${f})`;
+        };
+        scale();
+        addEventListener('resize', scale);
+    }
+
+    setupKeyboardNav() {
+        document.addEventListener('keydown', e => {
+            if (document.body.classList.contains('editing')) return;
+            if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); this.next(); }
+            if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); this.prev(); }
+            if (e.key === 'Home') this.showSlide(0);
+            if (e.key === 'End') this.showSlide(this.slides.length - 1);
+        });
+    }
+
+    setupWheelNav() {
+        addEventListener('wheel', e => {
+            if (this.lock || Math.abs(e.deltaY) < 20 || document.body.classList.contains('editing')) return;
+            this.lock = true;
+            e.deltaY > 0 ? this.next() : this.prev();
+            setTimeout(() => (this.lock = false), 700);
+        }, { passive: true });
+    }
+
+    setupTouchNav() {
+        let x0 = null, y0 = null;
+        addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+        addEventListener('touchend', e => {
+            if (x0 === null) return;
+            const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+            if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) dx < 0 ? this.next() : this.prev();
+            x0 = null;
+        }, { passive: true });
+    }
+
+    next() { if (!Workflow.step(this.slides[this.current], 1)) this.showSlide(this.current + 1); }
+    prev() { if (!Workflow.step(this.slides[this.current], -1)) this.showSlide(this.current - 1); }
+
+    showSlide(i) {
+        const from = this.current;
+        this.current = Math.max(0, Math.min(i, this.slides.length - 1));
+        this.slides.forEach((s, k) => {
+            s.classList.toggle('active', k === this.current);
+            s.classList.toggle('visible', k === this.current);
+        });
+        this.progress.style.width = `${((this.current + 1) / this.slides.length) * 100}%`;
+        history.replaceState(null, '', `#${this.current + 1}`);
+        Fibres.setSlide(this.current);                       // glide the fibre story to this slide
+        Scramble.play(this.slides[this.current]);            // scramble-in eyebrows + headings
+        Workflow.enter(this.slides[this.current], this.current < from);   // step slide: start at 1, or at 6 when coming back
+    }
+}
+
+/* ===========================================================
+   BANDWIDTH CHART — log10 axis from 1 to 10,000 Mbps
+   Positions bars, value labels, grid lines, the ~105 Mbps peak
+   line and the hover tooltip.
+   =========================================================== */
+(function buildChart() {
+    const LOG_MIN = 0, LOG_MAX = 4;                       // 10^0 … 10^4 Mbps
+    const pct = v => ((Math.log10(v) - LOG_MIN) / (LOG_MAX - LOG_MIN)) * 100;
+    const chart = document.getElementById('bwChart');
+    const grid = document.getElementById('bwGrid');
+    const axis = document.getElementById('bwAxis');
+    const tip = document.getElementById('bwTip');
+
+    chart.querySelectorAll('.bar').forEach((bar, i) => {
+        const p = pct(+bar.dataset.v);
+        bar.style.width = `${p}%`;
+        bar.style.transitionDelay = `${300 + i * 120}ms`;
+        bar.nextElementSibling.style.left = `${p}%`;
+        bar.addEventListener('mousemove', e => {
+            const r = chart.getBoundingClientRect(), s = r.width / chart.offsetWidth;
+            tip.innerHTML = bar.dataset.tip;
+            tip.style.left = `${(e.clientX - r.left) / s + 18}px`;
+            tip.style.top = `${(e.clientY - r.top) / s - 70}px`;
+            tip.style.opacity = 1;
+        });
+        bar.addEventListener('mouseleave', () => (tip.style.opacity = 0));
+    });
+
+    [[1, '1'], [10, '10'], [100, '100'], [1000, '1,000'], [10000, '10,000']].forEach(([v, t]) => {
+        const g = document.createElement('div'); g.className = 'g'; g.style.left = `${pct(v)}%`; grid.appendChild(g);
+        const s = document.createElement('span'); s.textContent = t; s.style.left = `${pct(v)}%`; axis.appendChild(s);
+    });
+    const peak = document.createElement('div');
+    peak.className = 'peak'; peak.style.left = `${pct(105)}%`;
+    peak.innerHTML = '<span>PEAK ~105 Mbps</span>';
+    grid.appendChild(peak);
+})();
+
+/* ===========================================================
+   INLINE EDITOR
+   - Hover the top-left corner (or press E) to toggle edit mode
+   - Edits auto-save to localStorage; Ctrl+S downloads the edited HTML
+   =========================================================== */
+class InlineEditor {
+    constructor() {
+        this.isActive = false;
+        /* v2 stores only changed texts, each with the original it replaced; the old v1 snapshot
+           (every text, by position) is left in storage untouched but no longer read */
+        this.key = 'raptor45-deck-edits-v2';
+        this.targets = [...document.querySelectorAll('.slide h1, .slide h2, .slide .h3, .slide p, .slide li, .slide td, .slide .lab, .slide .kicker, .slide figcaption, .adp > div:not(.pic), .cmp > div')];
+        this.originals = this.targets.map(el => el.innerHTML);   // the file's own text, before any restore
+        this.restore();
+        this.bindUI();
+    }
+    restore() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(this.key) || '{}');
+            /* apply an edit only where the file still has the text it was made on: when slides
+               are added, removed or rewritten, stale edits are skipped, never shifted onto other slides */
+            Object.entries(saved).forEach(([i, e]) => {
+                if (e && typeof e === 'object' && this.targets[i] && this.originals[i] === e.o) this.targets[i].innerHTML = e.h;
+            });
+        } catch (e) { /* ignore corrupt storage */ }
+    }
+    save() {
+        const data = {};
+        this.targets.forEach((el, i) => { if (el.innerHTML !== this.originals[i]) data[i] = { o: this.originals[i], h: el.innerHTML }; });
+        try { localStorage.setItem(this.key, JSON.stringify(data)); } catch (e) { /* storage blocked: edits stay on screen only */ }
+    }
+    toggleEditMode() {
+        Scramble.finishAll();                                // never edit/save half-scrambled text
+        this.isActive = !this.isActive;
+        document.body.classList.toggle('editing', this.isActive);
+        this.targets.forEach(el => el.setAttribute('contenteditable', this.isActive ? 'true' : 'false'));
+        document.getElementById('editToggle').classList.toggle('active', this.isActive);
+        if (!this.isActive) { this.save(); toast('บันทึกการแก้ไขในเบราว์เซอร์แล้ว'); }
+        else toast('โหมดแก้ไข: คลิกข้อความเพื่อแก้ · กด E อีกครั้งเพื่อออก · Ctrl+S ดาวน์โหลดไฟล์');
+    }
+    download() {
+        Scramble.finishAll();
+        this.save();
+        const clone = document.documentElement.cloneNode(true);
+        clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+        clone.querySelector('body').classList.remove('editing');
+        const blob = new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = 'presentation.html'; a.click();
+        toast('ดาวน์โหลดไฟล์ presentation.html ที่แก้ไขแล้ว');
+    }
+    bindUI() {
+        const hot = document.getElementById('editHotzone'), btn = document.getElementById('editToggle');
+        let hide = null;
+        const later = () => { hide = setTimeout(() => { if (!this.isActive) btn.classList.remove('show'); }, 400); };
+        hot.addEventListener('mouseenter', () => { clearTimeout(hide); btn.classList.add('show'); });
+        hot.addEventListener('mouseleave', later);
+        btn.addEventListener('mouseenter', () => clearTimeout(hide));
+        btn.addEventListener('mouseleave', later);
+        hot.addEventListener('click', () => this.toggleEditMode());
+        btn.addEventListener('click', () => this.toggleEditMode());
+        document.addEventListener('keydown', e => {
+            /* match the physical key (e.code), so E and Ctrl+S also work with the Thai keyboard layout (E types "ำ", S types "ห") */
+            const typing = e.target.isContentEditable || /^(INPUT|TEXTAREA)$/.test(e.target.tagName || '');
+            if (e.code === 'KeyE' && !e.ctrlKey && !e.metaKey && !e.altKey && !typing) this.toggleEditMode();
+            if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') { e.preventDefault(); this.download(); }
+        });
+        document.addEventListener('input', () => this.isActive && this.save());
+    }
+}
+function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+const editor = new InlineEditor();   // restore saved edits before the first scramble
+new SlidePresentation();
+</script>
+</body>
+</html>
